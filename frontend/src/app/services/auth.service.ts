@@ -29,6 +29,14 @@ export class AuthService {
     );
   }
 
+  getCurrentUser(): Observable<User> {
+    return this.http.get<User>(`${this.apiUrl}/me`).pipe(
+      tap((user) => {
+        this.updateStoredUser(user);
+      })
+    );
+  }
+
   logout(): void {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('token');
@@ -42,20 +50,33 @@ export class AuthService {
     return !!this.token();
   }
 
+  isAdmin(): boolean {
+    return this.currentUser()?.role === 'ROLE_ADMIN';
+  }
+
   private saveAuth(response: AuthResponse): void {
+    const user: User = {
+      id: response.id,
+      username: response.username,
+      email: response.email,
+      fullName: response.fullName,
+      role: response.role
+    };
+
     if (typeof window !== 'undefined') {
       localStorage.setItem('token', response.token);
-      const user: User = {
-        id: response.id,
-        username: response.username,
-        email: response.email,
-        fullName: response.fullName,
-        role: response.role
-      };
       localStorage.setItem('user', JSON.stringify(user));
-      this.token.set(response.token);
-      this.currentUser.set(user);
     }
+
+    this.token.set(response.token);
+    this.currentUser.set(user);
+  }
+
+  private updateStoredUser(user: User): void {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('user', JSON.stringify(user));
+    }
+    this.currentUser.set(user);
   }
 
   private getStoredUser(): User | null {

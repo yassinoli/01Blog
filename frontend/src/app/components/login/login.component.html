@@ -12,6 +12,12 @@
           <p class="text-muted">Sign in to your 01Blog account</p>
         </div>
 
+        <!-- Info Alert -->
+        <div *ngIf="infoMessage" class="alert alert-info d-flex align-items-center mb-4" role="alert">
+          <i class="bi bi-info-circle-fill me-2 fs-5"></i>
+          <div>{{ infoMessage }}</div>
+        </div>
+
         <!-- Success Alert -->
         <div *ngIf="successMessage" class="alert alert-success d-flex align-items-center mb-4" role="alert">
           <i class="bi bi-check-circle-fill me-2 fs-5"></i>

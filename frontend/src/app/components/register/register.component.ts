@@ -91,8 +91,11 @@ export class RegisterComponent {
     this.authService.register(request).subscribe({
       next: (response) => {
         this.isLoading = false;
-        this.successMessage = `Registration successful! Welcome to 01Blog, ${response.username}.`;
+        this.successMessage = `Registration successful! Welcome to 01Blog, ${response.username}. Redirecting...`;
         this.registerForm.reset();
+        setTimeout(() => {
+          this.router.navigate(['/home']);
+        }, 800);
       },
       error: (err) => {
         this.isLoading = false;
