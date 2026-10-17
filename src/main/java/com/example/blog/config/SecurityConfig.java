@@ -36,7 +36,7 @@ public class SecurityConfig {
 
     @Bean
     public UserDetailsService userDetailsService() {
-        return username -> userRepository.findByUsernameOrEmail(username, username)
+        return username -> userRepository.findByUsernameOrEmailIgnoreCase(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with username or email: " + username));
     }
 

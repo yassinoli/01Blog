@@ -70,7 +70,7 @@ public class AuthService {
                 )
         );
 
-        User user = userRepository.findByUsernameOrEmail(request.getUsernameOrEmail().trim(), request.getUsernameOrEmail().trim())
+        User user = userRepository.findByUsernameOrEmailIgnoreCase(request.getUsernameOrEmail().trim())
                 .orElseThrow(() -> new BlogApiException(HttpStatus.UNAUTHORIZED, "Invalid username or password."));
 
         if (user.isBanned()) {
