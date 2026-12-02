@@ -1,0 +1,22 @@
+<div class="profile-container">
+  <div class="profile-card">
+    @if (loading) {
+      <p>Loading profile...</p>
+    } @else if (errorMessage) {
+      <p class="error-banner">{{ errorMessage }}</p>
+    } @else if (profile) {
+      @if (imageUrl) {
+        <img [src]="imageUrl" alt="Profile image" class="profile-image" />
+      } @else {
+        <div class="avatar-placeholder">{{ profile.firstName[0] }}{{ profile.lastName[0] }}</div>
+      }
+
+      <h1>{{ profile.firstName }} {{ profile.lastName }}</h1>
+      <p class="username">&#64;{{ profile.username }}</p>
+      <p>{{ profile.email }}</p>
+      <p class="bio">{{ profile.bio }}</p>
+
+      <a routerLink="/home">Back to home</a>
+    }
+  </div>
+</div>
