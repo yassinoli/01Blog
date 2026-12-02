@@ -1,47 +1,53 @@
-HELP.md
-target/
-!.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
+# Build output
+**/target/
+**/build/
+**/dist/
+**/out/
 
-### STS ###
-.apt_generated
+# Java and Maven
+*.class
+*.jar
+*.war
+*.ear
 .classpath
-.factorypath
 .project
-.settings
-.springBeans
-.sts4-cache
-bin/
+.settings/
+.mvn/wrapper/maven-wrapper.jar
 
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
+# Node.js and Angular
+**/node_modules/
+**/.angular/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbproject/load-impl.xml
-/build/
+# Runtime uploads and application logs
+backend/uploads/
+*.log
+logs/
 
-### VS Code ###
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+application-local.properties
+application-*.local.properties
+
+# IDE and editor files
+.idea/
 .vscode/
+*.iml
+*.swp
+*.swo
 
-### Node / Angular ###
-frontend/node_modules/
-frontend/.angular/
-frontend/dist/
-frontend/.sass-cache/
-frontend/connect.lock
-frontend/coverage/
-frontend/libpeerconnection.log
-frontend/npm-debug.log
-frontend/yarn-error.log
-frontend/testem.log
-frontend/typings/
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
 
-### Docker ###
-.docker/
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*~

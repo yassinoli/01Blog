@@ -1,29 +1,18 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { AuthService } from '../services/auth.service';
 
-export const authGuard: CanActivateFn = (route, state) => {
-  const authService = inject(AuthService);
+export const authGuard: CanActivateFn = () => {
+  // 1. Get Angular's Router so we can redirect the user if needed
   const router = inject(Router);
 
-  if (authService.isAuthenticated()) {
+  // 2. Check if a token is saved in the browser
+  const token = localStorage.getItem('auth_token');
+
+  // 3. If there is a token, allow access to the page
+  if (token !== null && token !== '') {
     return true;
   }
 
-  // Not authenticated, redirect to login with return url
-  return router.createUrlTree(['/login'], {
-    queryParams: { returnUrl: state.url }
-  });
-};
-
-export const guestGuard: CanActivateFn = () => {
-  const authService = inject(AuthService);
-  const router = inject(Router);
-
-  if (authService.isAuthenticated()) {
-    // Already logged in, redirect to home
-    return router.createUrlTree(['/home']);
-  }
-
-  return true;
+  // 4. Otherwise, send the user back to /login
+  return router.createUrlTree(['/login']);
 };

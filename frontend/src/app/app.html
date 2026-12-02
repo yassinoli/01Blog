@@ -1,16 +1,14 @@
-<div class="d-flex flex-column min-vh-100">
-  <app-navbar></app-navbar>
+<header class="app-header">
+  <div class="header-container">
+    <h1 class="logo">{{ title }}</h1>
+    <nav class="nav-links">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
+      <a routerLink="/login" routerLinkActive="active">Login</a>
+      <a routerLink="/register" routerLinkActive="active">Register</a>
+    </nav>
+  </div>
+</header>
 
-  <main class="flex-grow-1 py-4">
-    <div class="container">
-      <router-outlet></router-outlet>
-    </div>
-  </main>
-
-  <footer class="bg-dark text-muted py-3 mt-auto border-top border-secondary border-opacity-25">
-    <div class="container text-center small">
-      <p class="mb-1 text-light">&copy; 2026 01Blog &bull; Social Blogging Platform for Students</p>
-      <span class="text-secondary">Spring Boot &bull; PostgreSQL &bull; Angular &bull; Bootstrap</span>
-    </div>
-  </footer>
-</div>
+<main class="main-content">
+  <router-outlet />
+</main>

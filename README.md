@@ -1,236 +1,102 @@
-# 01Blog - Social Blogging Platform for Students
+# Fullstack Project — backend + frontend
 
-**01Blog** is a social blogging platform where students can share their learning experiences, discoveries, and progress throughout their developer journey. Users can create public profiles (their "block"), publish posts, follow/subscribe to one another, engage in discussions through comments and likes, and report inappropriate content to administrators.
-
----
-
-## 🚀 Technologies Used
-
-### Backend
-- **Java 21** & **Spring Boot 4**
-- **Spring Security** (Stateless authentication, Role-based access control `ROLE_USER` vs `ROLE_ADMIN`)
-- **JJWT (Java JSON Web Token 0.12.6)** for secure token generation and validation
-- **Spring Data JPA & Hibernate** for object-relational mapping
-- **PostgreSQL 16** (Relational SQL database)
-- **Jakarta Validation** for request validation (DTO constraints)
-- **Lombok** for clean and maintainable boilerplate reduction
-- **Apache Maven** (with wrapper `./mvnw`)
-
-### Frontend
-- **Angular 22** (Standalone components, reactive signals, routing, services)
-- **TypeScript 6** & **RxJS**
-- **Bootstrap 5 & Bootstrap Icons** for responsive, mobile-first UI/UX
-- **Reactive Forms** with client-side real-time validation
-
-### Infrastructure & Tools
-- **Docker / Podman & Docker Compose** for containerized PostgreSQL database
-- **Git** for version control
-
----
-
-## 📁 Project Structure
+Merged from `test.zip` (Spring Boot) and `angular.zip` (Angular).
+Folder renamed: `test` → `backend`, `angular` / `my-angular-app` → `frontend`.
+The Java package is still `test` — only the folder was renamed, so no Java imports changed.
 
 ```
-01blog/
-├── docker-compose.yml              # PostgreSQL container configuration
-├── run.sh                          # All-in-one startup script
-├── pom.xml                         # Maven dependencies & build configuration
-├── src/
-│   ├── main/
-│   │   ├── java/com/example/blog/
-│   │   │   ├── BlogApplication.java        # Main Spring Boot entry point
-│   │   │   ├── config/
-│   │   │   │   └── SecurityConfig.java     # Spring Security, CORS & PasswordEncoder
-│   │   │   ├── controller/
-│   │   │   │   ├── AuthController.java     # Register, Login, Me endpoints
-│   │   │   │   └── UserController.java     # User profile endpoints
-│   │   │   ├── dto/
-│   │   │   │   ├── AuthResponse.java       # JWT token and user response
-│   │   │   │   ├── ErrorResponse.java      # Structured error payload
-│   │   │   │   ├── LoginRequest.java       # Login DTO
-│   │   │   │   ├── RegisterRequest.java    # Registration DTO with validation
-│   │   │   │   └── UserDto.java            # User profile DTO
-│   │   │   ├── entity/
-│   │   │   │   ├── Role.java               # ROLE_USER, ROLE_ADMIN
-│   │   │   │   └── User.java               # User JPA entity (UserDetails)
-│   │   │   ├── exception/
-│   │   │   │   ├── BlogApiException.java   # Custom API exception
-│   │   │   │   └── GlobalExceptionHandler.java # Centralized exception handling
-│   │   │   ├── repository/
-│   │   │   │   └── UserRepository.java     # Spring Data JPA UserRepository
-│   │   │   ├── security/
-│   │   │   │   ├── JwtAuthenticationFilter.java # Bearer JWT request filter
-│   │   │   │   └── JwtService.java         # Token generation & verification
-│   │   │   └── service/
-│   │   │       ├── AuthService.java        # Registration & authentication logic
-│   │   │       └── UserService.java        # User profile retrieval
-│   │   └── resources/
-│   │       └── application.properties      # PostgreSQL, JPA, & JWT configuration
-│   └── test/
-│       └── java/com/example/blog/
-│           ├── AuthControllerTest.java     # Integration tests for registration & login
-│           └── BlogApplicationTests.java   # Spring context test
-└── frontend/
-    ├── package.json                        # Frontend dependencies & scripts
-    └── src/
-        ├── index.html
-        ├── styles.css                      # Global styles and Bootstrap import
-        └── app/
-            ├── app.ts / app.html           # Main layout with Navbar & RouterOutlet
-            ├── app.routes.ts               # Routing (/register, /login)
-            ├── app.config.ts               # Router & HttpClient configuration
-            ├── components/
-            │   ├── navbar/                 # Responsive navigation bar
-            │   ├── register/               # User registration form with validation
-            │   └── login/                  # User login form
-            ├── models/
-            │   └── auth.models.ts          # TypeScript interfaces (User, DTOs)
-            └── services/
-                └── auth.service.ts         # Authentication HTTP service & signals
+fullstack-project/
+  backend/    Spring Boot 4.1.2, Java 17, PostgreSQL (Neon)
+  frontend/   Angular 22, standalone components
 ```
 
----
+## How to run
 
-## ⚡ Quick Start: Run Everything with One Command
-
-Run the included `run.sh` script to start PostgreSQL, the Spring Boot backend, and the Angular frontend simultaneously:
-
+### Backend — http://localhost:8080
 ```bash
-./run.sh
-```
-
-The script will automatically:
-1. Verify system prerequisites (`java`, `node`, `npm`, container runtime).
-2. Start the PostgreSQL container on port `5432` and wait until healthy.
-3. Start the Spring Boot backend on port `8080`.
-4. Start the Angular frontend dev server on port `4200`.
-
-### Service URLs:
-- **Frontend App**: [http://localhost:4200](http://localhost:4200)
-- **Backend API**: [http://localhost:8080/api](http://localhost:8080/api)
-- **PostgreSQL**: `localhost:5432` (database: `blog_db`, user: `postgres`, password: `postgrespassword`)
-
-Press `Ctrl+C` in the terminal to stop all running services cleanly.
-
----
-
-## 🛠️ Manual Step-by-Step Execution
-
-### 1. Start the Database
-
-Using Docker / Podman Compose:
-```bash
-docker compose up -d
-```
-*(or `podman compose up -d`)*
-
-### 2. Start the Backend (Spring Boot)
-
-```bash
-# In the root project directory:
+cd backend
 ./mvnw spring-boot:run
 ```
+Needs Java 17 and the PostgreSQL database in `backend/src/main/resources/application.properties`.
+On first run Hibernate (`ddl-auto=update`) adds the `profileImageUrl` column.
 
-The backend starts at `http://localhost:8080`.
-
-### 3. Start the Frontend (Angular)
-
+### Frontend — http://localhost:4200
 ```bash
 cd frontend
 npm install
 npm start
+# or: ng serve
+```
+`provideHttpClient()` is already in `frontend/src/app/app.config.ts`.
+Backend CORS already allows all origins, so no extra CORS setup is needed.
+
+## Register — all fields checked
+
+POST `http://localhost:8080/api/auth/register` — multipart/form-data
+
+| Field | Where |
+|---|---|
+| firstName | `RegisterRequest.firstName` / register form |
+| lastName | `RegisterRequest.lastName` / register form |
+| username | `RegisterRequest.username` / register form, unique — checked in `AuthService` |
+| email | `RegisterRequest.email` / register form, unique — checked in `AuthService` |
+| password | `RegisterRequest.password`, min 8 chars, BCrypt-hashed |
+| bio | `RegisterRequest.bio`, optional, max 500 chars |
+| image | optional file part `image`, max 5 MB, images only. Saved to `backend/uploads/`, URL returned as `profileImageUrl` like `/uploads/<uuid>.png`, served at `http://localhost:8080/uploads/<file>` |
+
+Frontend sends it as FormData with a Blob — this is required:
+```ts
+formData.append('user', new Blob([JSON.stringify(data)], { type: 'application/json' }));
+if (file) formData.append('image', file);
+// Do NOT set Content-Type manually
+```
+A plain string for `user` gives the backend 500 `Content-Type 'application/octet-stream' is not supported`.
+The backend accepts the `user` part as a String and parses it with `ObjectMapper`, so Postman works with just Text + File too. No extra dependency — `ObjectMapper` comes with `spring-boot-starter-web`.
+
+Register page also shows a preview (`URL.createObjectURL`) and an error message on 409 (email/username already exists) or 400.
+
+## Login — email OR username
+
+POST `http://localhost:8080/api/auth/login` — JSON
+```json
+{ "identifier": "yassin@test.com", "password": "password123" }
+```
+or
+```json
+{ "identifier": "yassin", "password": "password123" }
 ```
 
-The frontend will be available at `http://localhost:4200`.
+Backend: `LoginRequest` is now `{ identifier, password }` (was email-only).
+`AuthService.login` uses `findByEmail` if the identifier contains `@`, otherwise `findByUsername`.
+Frontend login form has one field "Email or username" and sends `{ identifier, password }`.
 
----
+On success the backend returns the user (no JWT yet — `JwtTokenFilter` is commented out).
+The frontend saves `auth_token` (user id) and `currentUser` in localStorage and goes to `/home` (guarded by `authGuard`). Login used to go to `/dashboard`, which did not exist — fixed to `/home`.
 
-## 📡 Authentication API Endpoints
+## What was fixed while merging
 
-### 1. Register User
-- **Method**: `POST`
-- **Endpoint**: `/api/auth/register`
-- **Request Body**:
-  ```json
-  {
-    "username": "student_coder",
-    "email": "coder@school.edu",
-    "password": "securePassword123",
-    "fullName": "Student Coder",
-    "bio": "Learning fullstack development with 01Blog!"
-  }
-  ```
-- **Response** (`201 Created`):
-  ```json
-  {
-    "token": "eyJhbGciOiJIUzI1NiJ9...",
-    "tokenType": "Bearer",
-    "id": 1,
-    "username": "student_coder",
-    "email": "coder@school.edu",
-    "fullName": "Student Coder",
-    "role": "ROLE_USER",
-    "message": "User registered successfully."
-  }
-  ```
+Backend:
+- `Users` + `profileResponse` + `UserService`: added `profileImageUrl`
+- New `FileStorageService` (image validation, UUID filename, `uploads/`) and `WebConfig` (`/uploads/**`)
+- `AuthController.register`: multipart, `user` as String + `ObjectMapper`, optional `image`
+- `AuthService.register`: checks email AND username uniqueness, saves image URL
+- `LoginRequest` / `AuthService.login` / `UserRepository`: login with email or username
+- `SecurityConfig`: `/uploads/**` permitted; `application.properties`: 5 MB multipart limits
 
-### 2. Login User
-- **Method**: `POST`
-- **Endpoint**: `/api/auth/login`
-- **Request Body**:
-  ```json
-  {
-    "usernameOrEmail": "student_coder",
-    "password": "securePassword123"
-  }
-  ```
-- **Response** (`200 OK`):
-  ```json
-  {
-    "token": "eyJhbGciOiJIUzI1NiJ9...",
-    "tokenType": "Bearer",
-    "id": 1,
-    "username": "student_coder",
-    "email": "coder@school.edu",
-    "fullName": "Student Coder",
-    "role": "ROLE_USER",
-    "message": "Login successful."
-  }
-  ```
+Frontend:
+- `app.config.ts`: added `provideHttpClient()` (was missing — HttpClient would fail)
+- `services/auth.service.ts`: was empty — now has `registerWithImage` (FormData + Blob) and `login`
+- `register.service.ts` + `register.pages.ts/html`: FormData + Blob, image file input + preview, error message, password minlength 8 to match backend
+- `login.service.ts` + `login.pages.ts/html`: `identifier` instead of email-only, error message, navigate to `/home`
+- `app.routes.ts`: added `/home` (guarded), login no longer goes to missing `/dashboard`
 
-### 3. Current User Profile
-- **Method**: `GET`
-- **Endpoint**: `/api/auth/me`
-- **Header**: `Authorization: Bearer <token>`
-- **Response** (`200 OK`):
-  ```json
-  {
-    "id": 1,
-    "username": "student_coder",
-    "email": "coder@school.edu",
-    "fullName": "Student Coder",
-    "bio": "Learning fullstack development with 01Blog!",
-    "profilePicture": null,
-    "role": "ROLE_USER",
-    "enabled": true,
-    "banned": false,
-    "createdAt": "2026-10-06T14:20:00"
-  }
-  ```
+## Quick test
 
----
-
-## 🧪 Running Tests
-
-### Backend Tests:
+Register in the frontend at http://localhost:4200/register, then log in at http://localhost:4200/login with the same email or username.
+Or with curl:
 ```bash
-./mvnw test
+curl -X POST http://localhost:8080/api/auth/register \
+  -F 'user={"username":"yassin","firstName":"Yassin","lastName":"Elhamdi","email":"yassin@test.com","password":"password123","bio":"hello"};type=application/json' \
+  -F 'image=@"/path/to/photo.png";type=image/png'
 ```
-Runs Spring Boot context and `AuthControllerTest` integration tests against PostgreSQL.
-
-### Frontend Tests:
-```bash
-cd frontend
-npm test -- --watch=false
-```
-Runs Angular component unit tests with Vitest.
+Use a new email each test — an existing email/username returns 409.

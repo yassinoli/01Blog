@@ -1,15 +1,17 @@
 import { Routes } from '@angular/router';
-import { RegisterComponent } from './components/register/register.component';
-import { LoginComponent } from './components/login/login.component';
-import { Home } from './home/home';
-import { Profile } from './profile/profile';
-import { authGuard, guestGuard } from './guards/auth.guard';
+import { authGuard } from './guards/auth.guard';
+import { LoginComponent } from './pages/login/login.pages';
+import { RegisterComponent } from './pages/register/register.pages';
+import { HomeComponent } from './pages/home/home.component';
 
 export const routes: Routes = [
-  { path: 'home', component: Home, canActivate: [authGuard] },
-  { path: 'profile', component: Profile, canActivate: [authGuard] },
-  { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
-  { path: 'register', component: RegisterComponent, canActivate: [guestGuard] },
-  { path: '', redirectTo: 'home', pathMatch: 'full' },
-  { path: '**', redirectTo: 'home' }
+  { path: 'login',
+    component: LoginComponent },
+  { path: 'register',
+    component: RegisterComponent },
+  { path: 'home',
+    component: HomeComponent,
+    canActivate: [authGuard] },
+  { path: '',
+     redirectTo: 'login', pathMatch: 'full' },
 ];
