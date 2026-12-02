@@ -1,8 +1,5 @@
-# Fullstack Project — backend + frontend
+# 01blog
 
-Merged from `test.zip` (Spring Boot) and `angular.zip` (Angular).
-Folder renamed: `test` → `backend`, `angular` / `my-angular-app` → `frontend`.
-The Java package is still `test` — only the folder was renamed, so no Java imports changed.
 
 ```
 fullstack-project/
