@@ -4,10 +4,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import test.dto.LoginRequest;
+import test.dto.LoginResponse;
 import test.dto.RegisterRequest;
 import test.entity.Users;
 import test.repository.UserRepository;
-
+import test.config.JwtUtil;
 import java.io.IOException;
 
 @Service
@@ -16,11 +17,13 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final FileStorageService fileStorageService;
-
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, FileStorageService fileStorageService) {
+    private final JwtUtil jwtUtil;
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+            FileStorageService fileStorageService, JwtUtil jwtUtil) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.fileStorageService = fileStorageService;
+        this.jwtUtil = jwtUtil;
     }
 
     public Users register(RegisterRequest request, MultipartFile image) throws IOException {
@@ -54,7 +57,7 @@ public class AuthService {
         return userRepository.save(user);
     }
 
-    public Users login(LoginRequest request) {
+    public LoginResponse login(LoginRequest request) {
         String identifier = request.identifier().trim();
 
         Users user;
@@ -70,6 +73,15 @@ public class AuthService {
             throw new IllegalArgumentException("Invalid email or password");
         }
 
-        return user;
+        String token = jwtUtil.generateToken(user.getId(), user.getUsername());
+        return new LoginResponse(
+                token,
+                user.getId(),
+                user.getUsername(),
+                user.getFirstName(),
+                user.getLastName(),
+                user.getEmail(),
+                user.getBio(),
+                user.getProfileImageUrl());
     }
 }

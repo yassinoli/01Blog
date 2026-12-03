@@ -15,6 +15,7 @@ import jakarta.validation.Valid;
 import test.entity.Users;
 import test.service.AuthService;
 import test.dto.LoginRequest;
+import test.dto.LoginResponse;
 import test.dto.RegisterRequest;
 import test.globalError.BlogApiException;
 
@@ -50,7 +51,7 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
         try {
-            Users user = authService.login(request);
+            LoginResponse user = authService.login(request);
             return ResponseEntity.ok(user);
         } catch (IllegalArgumentException ex) {
             throw new BlogApiException(HttpStatus.UNAUTHORIZED, ex.getMessage());

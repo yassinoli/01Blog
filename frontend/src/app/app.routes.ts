@@ -4,14 +4,18 @@ import { LoginComponent } from './pages/login/login.pages';
 import { RegisterComponent } from './pages/register/register.pages';
 import { HomeComponent } from './pages/home/home.component';
 import { ProfileComponent } from './pages/profile/profile.pages';
+import { guestGuard } from './guards/guest.guards';
+
 export const routes: Routes = [
   {
     path: 'login',
-    component: LoginComponent
+    component: LoginComponent,
+    canActivate: [guestGuard]
   },
   {
     path: 'register',
-    component: RegisterComponent
+    component: RegisterComponent,
+    canActivate: [guestGuard]
   },
   {
     path: 'profile',

@@ -36,7 +36,7 @@ export class LoginComponent {
           console.log('Login successful:', response);
           // Backend returns the user, no JWT yet. Save the user id as a
           // simple session flag so auth.guard can allow /home.
-          localStorage.setItem('auth_token', response.id ?? 'logged-in');
+          localStorage.setItem('auth_token', response.token);
           localStorage.setItem('currentUser', JSON.stringify(response));
           this.router.navigate(['/home']);
         },
