@@ -64,7 +64,7 @@ public class SecurityConfig {
             .cors(Customizer.withDefaults())
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/**","/post","/api/users/**","/uploads/**").permitAll()
+                .requestMatchers("/api/auth/**", "/api/users/**", "/api/follows/**", "/uploads/**").permitAll()
                 .anyRequest().authenticated()
             );
             // .httpBasic(Customizer.withDefaults());

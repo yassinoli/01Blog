@@ -23,6 +23,30 @@ export class ProfileService {
     return this.http.get<Profile>(`${this.apiUrl}/${id}`);
   }
 
+  follow(followerId: string, followingId: string): Observable<{ following: boolean }> {
+    return this.http.post<{ following: boolean }>('http://localhost:8080/api/follows', { followerId, followingId });
+  }
+
+  unfollow(followerId: string, followingId: string): Observable<{ following: boolean }> {
+    return this.http.delete<{ following: boolean }>(
+      `http://localhost:8080/api/follows?followerId=${followerId}&followingId=${followingId}`
+    );
+  }
+
+  isFollowing(followerId: string, followingId: string): Observable<{ following: boolean }> {
+    return this.http.get<{ following: boolean }>(
+      `http://localhost:8080/api/follows/is-following?followerId=${followerId}&followingId=${followingId}`
+    );
+  }
+
+  followersCount(userId: string): Observable<{ count: number }> {
+    return this.http.get<{ count: number }>(`http://localhost:8080/api/follows/count/followers/${userId}`);
+  }
+
+  followingCount(userId: string): Observable<{ count: number }> {
+    return this.http.get<{ count: number }>(`http://localhost:8080/api/follows/count/following/${userId}`);
+  }
+
   getCurrentUserId(): string | null {
     const saved = localStorage.getItem('currentUser');
     if (!saved) return null;
