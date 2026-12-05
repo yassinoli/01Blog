@@ -12,6 +12,17 @@ export interface Profile {
   profileImageUrl?: string | null;
 }
 
+
+export interface Post {
+  id: string;
+  content: string;
+  imageUrl?: string;
+  createdAt: string;
+  authorId: string;
+  authorUsername: string;
+  authorProfileImageUrl?: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -61,4 +72,19 @@ export class ProfileService {
     if (!profileImageUrl) return null;
     return `http://localhost:8080${profileImageUrl}`;
   }
+
+
+  getPostsByUser(userId: string) {
+    return this.http.get<Post[]>(`${this.apiUrl}/api/posts/user/${userId}`);
+  }
+
+  createPost(authorId: string, text: string) {
+    return this.http.post<Post>(`${this.apiUrl}/api/posts`, { authorId, text });
+  }
+
+  deletePost(postId: string) {
+    return this.http.delete(`${this.apiUrl}/api/posts/${postId}`);
+  }
+
+
 }
