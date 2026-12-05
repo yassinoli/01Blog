@@ -1,0 +1,38 @@
+
+    .page-container {
+      padding: 10px 0;
+    }
+    .create-post {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .create-post textarea {
+      padding: 8px;
+      resize: vertical;
+    }
+    .create-post input[type="text"] {
+      padding: 8px;
+    }
+    .image-upload {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .create-post button {
+      align-self: flex-end;
+    }
+    .post {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .post h3 {
+      margin: 8px 0 4px;
+    }
+    .post small {
+      color: #888;
+    }
+  

@@ -26,6 +26,11 @@ public class PostController {
     return postService.createPost(request);
   }
 
+  @GetMapping
+  public List<PostResponse> getAllPosts() {
+    return postService.getAllPosts();
+  }
+
   @GetMapping("/user/{userId}")
   public List<PostResponse> getPostsByUser(@PathVariable UUID userId) {
     return postService.getPostsByUser(userId);

@@ -15,6 +15,7 @@ export interface Profile {
 
 export interface Post {
   id: string;
+  title: string;
   content: string;
   imageUrl?: string;
   createdAt: string;
@@ -32,6 +33,10 @@ export class ProfileService {
 
   getProfile(id: string): Observable<Profile> {
     return this.http.get<Profile>(`${this.apiUrl}/${id}`);
+  }
+
+  getAllPosts() {
+    return this.http.get<Post[]>(this.postsUrl);
   }
 
   follow(followerId: string, followingId: string): Observable<{ following: boolean }> {
@@ -73,17 +78,18 @@ export class ProfileService {
     return `http://localhost:8080${profileImageUrl}`;
   }
 
+  private postsUrl = 'http://localhost:8080/api/posts';
 
   getPostsByUser(userId: string) {
-    return this.http.get<Post[]>(`${this.apiUrl}/api/posts/user/${userId}`);
+    return this.http.get<Post[]>(`${this.postsUrl}/user/${userId}`);
   }
 
-  createPost(authorId: string, text: string) {
-    return this.http.post<Post>(`${this.apiUrl}/api/posts`, { authorId, text });
+  createPost(authorId: string, title: string, content: string) {
+    return this.http.post<Post>(this.postsUrl, { authorId, title, content });
   }
 
   deletePost(postId: string) {
-    return this.http.delete(`${this.apiUrl}/api/posts/${postId}`);
+    return this.http.delete(`${this.postsUrl}/${postId}`);
   }
 
 

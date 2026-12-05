@@ -39,6 +39,11 @@ public class PostService {
       .stream().map(this::toResponse).toList();
   }
 
+  public List<PostResponse> getAllPosts() {
+  return postRepository.findAllByOrderByCreatedAtDesc()
+    .stream().map(this::toResponse).toList();
+}
+
   public void deletePost(UUID postId, UUID userId) {
     Post post = postRepository.findById(postId)
       .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found"));
