@@ -28,6 +28,25 @@
   <button (click)="toggleLike(post)">
     {{ post.likedByMe ? 'Liked' : 'Like' }} ({{ post.likesCount ?? 0 }})
   </button>
+
+  <button (click)="toggleComments(post)">Comments ({{ post.comments?.length ?? 0 }})</button>
+  @if (post.showComments) {
+  <div class="comments">
+    @for (comment of post.comments; track comment.id) {
+    <div class="comment">
+      <a [routerLink]="['/profile', comment.authorId]">{{ comment.authorUsername }}</a>
+      <p>{{ comment.content }}</p>
+      <small>{{ comment.createdAt }}</small>
+      @if (isMyComment(comment)) {
+      <button (click)="deleteComment(post, comment)">Delete</button>
+      }
+    </div>
+    }
+    <input [(ngModel)]="post.newCommentText" placeholder="Write a comment...">
+    <button (click)="addComment(post)">Comment</button>
+  </div>
+  }
+
   @if (isMyPost(post)) {
   <button (click)="deletePost(post.id)">Delete</button>
   }

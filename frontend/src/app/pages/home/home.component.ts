@@ -1,7 +1,7 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ProfileService, Post } from '../profile/profile.service';
+import { ProfileService, Post, AppComment } from '../profile/profile.service';
 
 @Component({
   selector: 'app-home',
@@ -26,7 +26,7 @@ export class HomeComponent implements OnInit {
     this.profileService.getFeedPosts().subscribe({
       next: (posts) => {
         this.posts = posts;
-        this.posts.forEach(post => this.loadLikes(post));
+        this.posts.forEach(post => { this.loadLikes(post); this.loadComments(post); });
         this.loading = false;
       },
       error: () => {
@@ -122,6 +122,39 @@ export class HomeComponent implements OnInit {
         error: (err) => console.error('Like failed', err)
       });
     }
+  }
+
+  loadComments(post: Post) {
+    this.profileService.getComments(post.id).subscribe({
+      next: (comments) => post.comments = comments
+    });
+  }
+
+  toggleComments(post: Post) {
+    post.showComments = !post.showComments;
+  }
+
+  addComment(post: Post) {
+    const content = (post.newCommentText ?? '').trim();
+    if (!content) return;
+    this.profileService.addComment(post.id, content).subscribe({
+      next: (created) => {
+        post.comments = [...(post.comments ?? []), created];
+        post.newCommentText = '';
+      },
+      error: (err) => console.error('Add comment failed', err)
+    });
+  }
+
+  deleteComment(post: Post, comment: AppComment) {
+    this.profileService.deleteComment(comment.id).subscribe({
+      next: () => post.comments = (post.comments ?? []).filter(c => c.id !== comment.id),
+      error: (err) => console.error('Delete comment failed', err)
+    });
+  }
+
+  isMyComment(comment: AppComment) {
+    return comment.authorId === this.profileService.getCurrentUserId();
   }
 
 

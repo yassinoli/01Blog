@@ -1,70 +1,87 @@
 <div class="social-profile">
   @if (loading) {
-    <p>Loading profile...</p>
+  <p>Loading profile...</p>
   } @else if (errorMessage) {
-    <p class="error-banner">{{ errorMessage }}</p>
+  <p class="error-banner">{{ errorMessage }}</p>
   } @else if (profile) {
 
-    <!-- Cover header -->
-    <div class="cover"></div>
+  <!-- Cover header -->
+  <div class="cover"></div>
 
-    <!-- Profile info -->
-    <div class="profile-header">
-      @if (imageUrl) {
-        <img [src]="imageUrl" alt="Profile image" class="avatar" />
+  <!-- Profile info -->
+  <div class="profile-header">
+    @if (imageUrl) {
+    <img [src]="imageUrl" alt="Profile image" class="avatar" />
+    } @else {
+    <div class="avatar-placeholder">{{ profile.firstName[0] }}{{ profile.lastName[0] }}</div>
+    }
+
+    <div class="profile-actions">
+      @if (isOwner) {
+      <button class="btn-edit" (click)="startEdit()">Edit Profile</button>
       } @else {
-        <div class="avatar-placeholder">{{ profile.firstName[0] }}{{ profile.lastName[0] }}</div>
+      @if (isFollowing) {
+      <button class="btn-following" (click)="toggleFollow()">Following</button>
+      } @else {
+      <button class="btn-follow" (click)="toggleFollow()">Follow</button>
       }
+      }
+    </div>
 
-      <div class="profile-actions">
-        @if (isOwner) {
-          <button class="btn-edit" (click)="startEdit()">Edit Profile</button>
-        } @else {
-          @if (isFollowing) {
-            <button class="btn-following" (click)="toggleFollow()">Following</button>
-          } @else {
-            <button class="btn-follow" (click)="toggleFollow()">Follow</button>
+    <h1>{{ profile.firstName }} {{ profile.lastName }}</h1>
+    <p class="username">&#64;{{ profile.username }}</p>
+    <p class="bio">{{ profile.bio }}</p>
+
+    <div class="stats">
+      <span><strong>{{ postsCount }}</strong> Posts</span>
+      <span><strong>{{ followersCount }}</strong> Followers</span>
+      <span><strong>{{ followingCount }}</strong> Following</span>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active">Posts</button>
+    <button class="tab">Media</button>
+    <button class="tab">Likes</button>
+  </div>
+
+  <!-- Posts feed -->
+  <div class="posts">
+    @if (posts.length === 0) {
+    <p class="no-posts">No posts yet.</p>
+    } @else {
+    @for (post of posts; track post.id) {
+    <div class="post-card">
+      <p class="post-text">{{ post.content }}</p>
+      <span class="post-date">{{ post.createdAt }}</span>
+      <button class="btn-like" (click)="toggleLike(post)">
+        {{ post.likedByMe ? 'Unlike' : 'Like' }} ({{ post.likesCount ?? 0 }})
+      </button>
+      <button (click)="toggleComments(post)">Comments ({{ post.comments?.length ?? 0 }})</button>
+      @if (post.showComments) {
+      <div class="comments">
+        @for (comment of post.comments; track comment.id) {
+        <div class="comment">
+          <a [routerLink]="['/profile', comment.authorId]">{{ comment.authorUsername }}</a>
+          <p>{{ comment.content }}</p>
+          <small>{{ comment.createdAt }}</small>
+          @if (isMyComment(comment)) {
+          <button (click)="deleteComment(post, comment)">Delete</button>
           }
+        </div>
         }
+        <input [(ngModel)]="post.newCommentText" placeholder="Write a comment...">
+        <button (click)="addComment(post)">Comment</button>
       </div>
-
-      <h1>{{ profile.firstName }} {{ profile.lastName }}</h1>
-      <p class="username">&#64;{{ profile.username }}</p>
-      <p class="bio">{{ profile.bio }}</p>
-
-      <div class="stats">
-        <span><strong>{{ postsCount }}</strong> Posts</span>
-        <span><strong>{{ followersCount }}</strong> Followers</span>
-        <span><strong>{{ followingCount }}</strong> Following</span>
-      </div>
-    </div>
-
-    <!-- Tabs -->
-    <div class="tabs">
-      <button class="tab active">Posts</button>
-      <button class="tab">Media</button>
-      <button class="tab">Likes</button>
-    </div>
-
-    <!-- Posts feed -->
-    <div class="posts">
-      @if (posts.length === 0) {
-        <p class="no-posts">No posts yet.</p>
-      } @else {
-        @for (post of posts; track post.id) {
-          <div class="post-card">
-            <p class="post-text">{{ post.content }}</p>
-            <span class="post-date">{{ post.createdAt }}</span>
-            <button class="btn-like" (click)="toggleLike(post)">
-              {{ post.likedByMe ? 'Unlike' : 'Like' }} ({{ post.likesCount ?? 0 }})
-            </button>
-          </div>
-        }
       }
     </div>
+    }
+    }
+  </div>
 
-    <a routerLink="/home" class="back-home">
-  <span class="arrow">←</span> Back to Home
-</a>
+  <a routerLink="/home" class="back-home">
+    <span class="arrow">←</span> Back to Home
+  </a>
   }
 </div>

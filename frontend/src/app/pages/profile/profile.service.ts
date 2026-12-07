@@ -24,6 +24,18 @@ export interface Post {
   authorProfileImageUrl?: string;
   likesCount?: number;
   likedByMe?: boolean;
+  comments?: AppComment[];
+  showComments?: boolean;
+  newCommentText?: string;
+}
+
+export interface AppComment {
+  id: string;
+  content: string;
+  createdAt: string;
+  authorId: string;
+  authorUsername: string;
+  authorProfileImageUrl?: string;
 }
 
 @Injectable({
@@ -123,6 +135,20 @@ export class ProfileService {
 
   deletePost(postId: string) {
     return this.http.delete(`${this.postsUrl}/${postId}`);
+  }
+
+  private commentsUrl = 'http://localhost:8080/api/comments';
+
+  getComments(postId: string) {
+    return this.http.get<AppComment[]>(`${this.commentsUrl}/post/${postId}`);
+  }
+
+  addComment(postId: string, content: string) {
+    return this.http.post<AppComment>(this.commentsUrl, { postId, content });
+  }
+
+  deleteComment(commentId: string) {
+    return this.http.delete(`${this.commentsUrl}/${commentId}`);
   }
 
 
