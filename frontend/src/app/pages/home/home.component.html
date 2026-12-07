@@ -6,25 +6,38 @@
     <input type="file" accept="image/*" (change)="onImageSelected($event)" />
   </label>
   @if (selectedImage) {
-    <small>Selected: {{ selectedImage.name }}</small>
+  <small>Selected: {{ selectedImage.name }}</small>
   }
   <button (click)="createPost()" [disabled]="!newPostTitle.trim() || !newPostContent.trim()">Post</button>
 </div>
 
 @if (loading) {
-  <p>Loading posts...</p>
+<p>Loading posts...</p>
 } @else if (posts.length === 0) {
-  <p>No posts yet. Be the first to post!</p>
+<p>No posts yet — follow some users to fill your feed!</p>
 } @else {
-  @for (post of posts; track post.id) {
-    <div class="post">
-      <a [routerLink]="['/profile', post.authorId]">&#64;{{ post.authorUsername }}</a>
-      <h3>{{ post.title }}</h3>
-      <p>{{ post.content }}</p>
-      <small>{{ post.createdAt }}</small>
-      @if (isMyPost(post)) {
-        <button (click)="deletePost(post.id)">Delete</button>
-      }
-    </div>
+@for (post of posts; track post.id) {
+<div class="post">
+  <a [routerLink]="['/profile', post.authorId]">&#64;{{ post.authorUsername }}</a>
+  <h3>{{ post.title }}</h3>
+  <p>{{ post.content }}</p>
+  @if (post.imageUrl) {
+  <img [src]="'http://localhost:8080' + post.imageUrl" alt="Post image" class="post-image">
   }
+  <small>{{ post.createdAt }}</small>
+  @if (isMyPost(post)) {
+  <button (click)="deletePost(post.id)">Delete</button>
+  }
+  @if (isMyPost(post)) {
+  <button (click)="startEdit(post)">Edit</button>
+  <button (click)="deletePost(post.id)">Delete</button>
+  }
+  @if (editingPostId === post.id) {
+  <input [(ngModel)]="editTitle" placeholder="Title">
+  <textarea [(ngModel)]="editContent" placeholder="Content"></textarea>
+  <button (click)="saveEdit(post)">Save</button>
+  <button (click)="cancelEdit()">Cancel</button>
+  }
+</div>
+}
 }

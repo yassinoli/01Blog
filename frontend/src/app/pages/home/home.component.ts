@@ -16,11 +16,14 @@ export class HomeComponent implements OnInit {
   posts: Post[] = [];
   newPostTitle = '';
   newPostContent = '';
+  editingPostId: string | null = null;
+  editTitle = '';
+  editContent = '';
   selectedImage: File | null = null;
   loading = true;
 
   ngOnInit() {
-    this.profileService.getAllPosts().subscribe({
+    this.profileService.getFeedPosts().subscribe({
       next: (posts) => {
         this.posts = posts;
         this.loading = false;
@@ -36,7 +39,7 @@ export class HomeComponent implements OnInit {
     const content = this.newPostContent.trim();
     const authorId = this.profileService.getCurrentUserId();
     if (!title || !content || !authorId) return;
-    this.profileService.createPost(authorId, title, content).subscribe({
+    this.profileService.createPost(title, content, this.selectedImage).subscribe({
       next: (post) => {
         this.posts = [post, ...this.posts];
         this.newPostTitle = '';
@@ -58,6 +61,30 @@ export class HomeComponent implements OnInit {
       },
     });
   }
+
+  startEdit(post: Post) {
+  this.editingPostId = post.id;
+  this.editTitle = post.title;
+  this.editContent = post.content;
+}
+
+cancelEdit() {
+  this.editingPostId = null;
+}
+
+saveEdit(post: Post) {
+  const title = this.editTitle.trim();
+  const content = this.editContent.trim();
+  if (!title || !content) return;
+  this.profileService.updatePost(post.id, title, content).subscribe({
+    next: (updated) => {
+      post.title = updated.title;
+      post.content = updated.content;
+      this.editingPostId = null;
+    },
+    error: (err) => console.error('Update failed', err)
+  });
+}
 
   isMyPost(post: Post): boolean {
     return post.authorId === this.profileService.getCurrentUserId();

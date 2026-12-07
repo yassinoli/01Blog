@@ -39,6 +39,14 @@ export class ProfileService {
     return this.http.get<Post[]>(this.postsUrl);
   }
 
+  getFeedPosts() {
+    return this.http.get<Post[]>(`${this.postsUrl}/feed`);
+  }
+
+  updatePost(postId: string, title: string, content: string) {
+    return this.http.put<Post>(`${this.postsUrl}/${postId}`, { title, content });
+  }
+
   follow(followerId: string, followingId: string): Observable<{ following: boolean }> {
     return this.http.post<{ following: boolean }>('http://localhost:8080/api/follows', { followerId, followingId });
   }
@@ -84,9 +92,14 @@ export class ProfileService {
     return this.http.get<Post[]>(`${this.postsUrl}/user/${userId}`);
   }
 
-  createPost(authorId: string, title: string, content: string) {
-    return this.http.post<Post>(this.postsUrl, { authorId, title, content });
+  createPost(title: string, content: string, image?: File | null) {
+  const formData = new FormData();
+  formData.append('post', new Blob([JSON.stringify({ title, content })], { type: 'application/json' }));
+  if (image) {
+    formData.append('image', image);
   }
+  return this.http.post<Post>(this.postsUrl, formData);
+}
 
   deletePost(postId: string) {
     return this.http.delete(`${this.postsUrl}/${postId}`);

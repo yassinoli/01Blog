@@ -1,8 +1,15 @@
 package test.controller;
 
+import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import test.dto.CreatePostRequest;
 import test.dto.PostResponse;
 import test.service.PostService;
@@ -20,11 +27,15 @@ public class PostController {
     this.postService = postService;
   }
 
-  @PostMapping
-  @ResponseStatus(HttpStatus.CREATED)
-  public PostResponse createPost(@RequestBody CreatePostRequest request) {
-    return postService.createPost(request);
-  }
+  @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+public ResponseEntity<PostResponse> createPost(
+    @RequestPart("post") String postJson,
+    @RequestPart(value = "image", required = false) MultipartFile image,
+    @AuthenticationPrincipal String userId) throws JsonProcessingException {
+  CreatePostRequest request = new ObjectMapper().readValue(postJson, CreatePostRequest.class);
+  PostResponse created = postService.createPost(request, image, UUID.fromString(userId));
+  return ResponseEntity.status(HttpStatus.CREATED).body(created);
+}
 
   @GetMapping
   public List<PostResponse> getAllPosts() {

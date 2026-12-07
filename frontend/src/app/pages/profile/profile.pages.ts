@@ -43,7 +43,7 @@ export class ProfileComponent implements OnInit {
     const text = this.newPostText.trim();
     const authorId = this.profileService.getCurrentUserId();
     if (!text || !authorId) return;
-    this.profileService.createPost(authorId, text.slice(0, 50), text).subscribe({
+    this.profileService.createPost(text.slice(0, 50), text).subscribe({
       next: (post) => {
         this.posts = [post, ...this.posts];
         this.postsCount = this.posts.length;

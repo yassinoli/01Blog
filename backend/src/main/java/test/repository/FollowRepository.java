@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import test.entity.Follow;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.List;
 
 public interface FollowRepository extends JpaRepository<Follow, UUID> {
 
@@ -16,4 +17,6 @@ public interface FollowRepository extends JpaRepository<Follow, UUID> {
   long countByFollowerId(UUID followerId);
 
   void deleteByFollowerIdAndFollowingId(UUID followerId, UUID followingId);
+
+  List<Follow> findByFollowerId(UUID followerId);
 }
