@@ -26,6 +26,7 @@ export class HomeComponent implements OnInit {
     this.profileService.getFeedPosts().subscribe({
       next: (posts) => {
         this.posts = posts;
+        this.posts.forEach(post => this.loadLikes(post));
         this.loading = false;
       },
       error: () => {
@@ -33,6 +34,8 @@ export class HomeComponent implements OnInit {
       },
     });
   }
+
+
 
   createPost() {
     const title = this.newPostTitle.trim();
@@ -45,6 +48,8 @@ export class HomeComponent implements OnInit {
         this.newPostTitle = '';
         this.newPostContent = '';
         this.selectedImage = null;
+        post.likesCount = 0;
+        post.likedByMe = false;
       },
     });
   }
@@ -63,32 +68,63 @@ export class HomeComponent implements OnInit {
   }
 
   startEdit(post: Post) {
-  this.editingPostId = post.id;
-  this.editTitle = post.title;
-  this.editContent = post.content;
-}
+    this.editingPostId = post.id;
+    this.editTitle = post.title;
+    this.editContent = post.content;
+  }
 
-cancelEdit() {
-  this.editingPostId = null;
-}
+  cancelEdit() {
+    this.editingPostId = null;
+  }
 
-saveEdit(post: Post) {
-  const title = this.editTitle.trim();
-  const content = this.editContent.trim();
-  if (!title || !content) return;
-  this.profileService.updatePost(post.id, title, content).subscribe({
-    next: (updated) => {
-      post.title = updated.title;
-      post.content = updated.content;
-      this.editingPostId = null;
-    },
-    error: (err) => console.error('Update failed', err)
-  });
-}
+  saveEdit(post: Post) {
+    const title = this.editTitle.trim();
+    const content = this.editContent.trim();
+    if (!title || !content) return;
+    this.profileService.updatePost(post.id, title, content).subscribe({
+      next: (updated) => {
+        post.title = updated.title;
+        post.content = updated.content;
+        this.editingPostId = null;
+      },
+      error: (err) => console.error('Update failed', err)
+    });
+  }
 
   isMyPost(post: Post): boolean {
     return post.authorId === this.profileService.getCurrentUserId();
   }
+
+  loadLikes(post: Post) {
+    this.profileService.likeCount(post.id).subscribe({
+      next: (res) => post.likesCount = res.count
+    });
+    this.profileService.isLiked(post.id).subscribe({
+      next: (res) => post.likedByMe = res.liked
+    });
+  }
+
+  toggleLike(post: Post) {
+    if (post.likedByMe) {
+      this.profileService.unlikePost(post.id).subscribe({
+        next: () => {
+          post.likedByMe = false;
+          post.likesCount = (post.likesCount ?? 1) - 1;
+        },
+        error: (err) => console.error('Unlike failed', err)
+      });
+    } else {
+      this.profileService.likePost(post.id).subscribe({
+        next: () => {
+          post.likedByMe = true;
+          post.likesCount = (post.likesCount ?? 0) + 1;
+        },
+        error: (err) => console.error('Like failed', err)
+      });
+    }
+  }
+
+
 }
 
 export { HomeComponent as Home };

@@ -25,6 +25,9 @@
   <img [src]="'http://localhost:8080' + post.imageUrl" alt="Post image" class="post-image">
   }
   <small>{{ post.createdAt }}</small>
+  <button (click)="toggleLike(post)">
+    {{ post.likedByMe ? 'Liked' : 'Like' }} ({{ post.likesCount ?? 0 }})
+  </button>
   @if (isMyPost(post)) {
   <button (click)="deletePost(post.id)">Delete</button>
   }

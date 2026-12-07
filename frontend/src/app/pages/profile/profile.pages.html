@@ -55,6 +55,9 @@
           <div class="post-card">
             <p class="post-text">{{ post.content }}</p>
             <span class="post-date">{{ post.createdAt }}</span>
+            <button class="btn-like" (click)="toggleLike(post)">
+              {{ post.likedByMe ? 'Unlike' : 'Like' }} ({{ post.likesCount ?? 0 }})
+            </button>
           </div>
         }
       }

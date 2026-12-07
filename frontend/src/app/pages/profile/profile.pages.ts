@@ -32,6 +32,7 @@ export class ProfileComponent implements OnInit {
       next: (posts) => {
         this.posts = posts;
         this.postsCount = posts.length;
+        this.posts.forEach(post => this.loadLikes(post));
       },
       error: () => {
         this.posts = [];
@@ -146,6 +147,36 @@ export class ProfileComponent implements OnInit {
           this.followersCount += 1;
         },
         error: (err) => console.error(err),
+      });
+    }
+  }
+
+
+  loadLikes(post: Post) {
+    this.profileService.likeCount(post.id).subscribe({
+      next: (res) => post.likesCount = res.count
+    });
+    this.profileService.isLiked(post.id).subscribe({
+      next: (res) => post.likedByMe = res.liked
+    });
+  }
+
+  toggleLike(post: Post) {
+    if (post.likedByMe) {
+      this.profileService.unlikePost(post.id).subscribe({
+        next: () => {
+          post.likedByMe = false;
+          post.likesCount = (post.likesCount ?? 1) - 1;
+        },
+        error: (err) => console.error('Unlike failed', err)
+      });
+    } else {
+      this.profileService.likePost(post.id).subscribe({
+        next: () => {
+          post.likedByMe = true;
+          post.likesCount = (post.likesCount ?? 0) + 1;
+        },
+        error: (err) => console.error('Like failed', err)
       });
     }
   }

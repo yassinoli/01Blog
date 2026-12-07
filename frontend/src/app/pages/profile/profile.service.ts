@@ -22,6 +22,8 @@ export interface Post {
   authorId: string;
   authorUsername: string;
   authorProfileImageUrl?: string;
+  likesCount?: number;
+  likedByMe?: boolean;
 }
 
 @Injectable({
@@ -81,6 +83,24 @@ export class ProfileService {
     }
   }
 
+  private likesUrl = 'http://localhost:8080/api/likes';
+
+  likePost(postId: string) {
+    return this.http.post<{ liked: boolean }>(this.likesUrl, { postId });
+  }
+
+  unlikePost(postId: string) {
+    return this.http.delete(`${this.likesUrl}?postId=${postId}`);
+  }
+
+  isLiked(postId: string) {
+    return this.http.get<{ liked: boolean }>(`${this.likesUrl}/is-liked?postId=${postId}`);
+  }
+
+  likeCount(postId: string) {
+    return this.http.get<{ count: number }>(`${this.likesUrl}/count/${postId}`);
+  }
+
   getImageUrl(profileImageUrl?: string | null): string | null {
     if (!profileImageUrl) return null;
     return `http://localhost:8080${profileImageUrl}`;
@@ -93,13 +113,13 @@ export class ProfileService {
   }
 
   createPost(title: string, content: string, image?: File | null) {
-  const formData = new FormData();
-  formData.append('post', new Blob([JSON.stringify({ title, content })], { type: 'application/json' }));
-  if (image) {
-    formData.append('image', image);
+    const formData = new FormData();
+    formData.append('post', new Blob([JSON.stringify({ title, content })], { type: 'application/json' }));
+    if (image) {
+      formData.append('image', image);
+    }
+    return this.http.post<Post>(this.postsUrl, formData);
   }
-  return this.http.post<Post>(this.postsUrl, formData);
-}
 
   deletePost(postId: string) {
     return this.http.delete(`${this.postsUrl}/${postId}`);
