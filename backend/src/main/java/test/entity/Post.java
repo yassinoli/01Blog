@@ -29,6 +29,12 @@ public class Post {
 
   private String imageUrl;
 
+  @Column(length = 20)
+  private String mediaType;
+
+  @Column(nullable = false, columnDefinition = "boolean default false")
+  private boolean hidden = false;
+
   private Instant createdAt;
 
   public Post(Users author, String content , String title) {

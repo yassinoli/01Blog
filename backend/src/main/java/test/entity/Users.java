@@ -52,6 +52,9 @@ public class Users {
     @Column(nullable = false)
     private String role = "USER";
 
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean banned = false;
+
     @PrePersist
     protected void onCreate() {
         if (createdAt == null) {

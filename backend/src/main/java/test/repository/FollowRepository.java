@@ -8,15 +8,19 @@ import java.util.List;
 
 public interface FollowRepository extends JpaRepository<Follow, UUID> {
 
-  boolean existsByFollowerIdAndFollowingId(UUID followerId, UUID followingId);
+    boolean existsByFollowerIdAndFollowingId(UUID followerId, UUID followingId);
 
-  Optional<Follow> findByFollowerIdAndFollowingId(UUID followerId, UUID followingId);
+    Optional<Follow> findByFollowerIdAndFollowingId(UUID followerId, UUID followingId);
 
-  long countByFollowingId(UUID followingId);
+    long countByFollowingId(UUID followingId);
 
-  long countByFollowerId(UUID followerId);
+    long countByFollowerId(UUID followerId);
 
-  void deleteByFollowerIdAndFollowingId(UUID followerId, UUID followingId);
+    void deleteByFollowerIdAndFollowingId(UUID followerId, UUID followingId);
 
-  List<Follow> findByFollowerId(UUID followerId);
+    void deleteByFollowerIdOrFollowingId(UUID followerId, UUID followingId);
+
+    List<Follow> findByFollowerId(UUID followerId);
+
+    List<Follow> findByFollowingId(UUID followingId);
 }

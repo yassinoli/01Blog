@@ -3,11 +3,12 @@ package test.dto;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import java.time.Instant;
 import java.util.UUID;
 
-@Data 
-@AllArgsConstructor 
-@NoArgsConstructor 
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class profileResponse {
     private UUID id;
     private String firstName;
@@ -16,4 +17,7 @@ public class profileResponse {
     private String bio;
     private String username;
     private String profileImageUrl;
+    private String role;
+    private boolean banned;
+    private Instant createdAt;
 }

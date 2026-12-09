@@ -8,8 +8,15 @@ public record PostResponse(
   String title,
   String content,
   String imageUrl,
+  String mediaType,
+  boolean hidden,
   Instant createdAt,
   UUID authorId,
   String authorUsername,
-  String authorProfileImageUrl
+  String authorFirstName,
+  String authorLastName,
+  String authorProfileImageUrl,
+  long likesCount,
+  long commentsCount,
+  boolean likedByMe
 ) {}

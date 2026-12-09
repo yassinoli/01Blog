@@ -10,5 +10,6 @@ public record LoginResponse(
   String lastName,
   String email,
   String bio,
-  String profileImageUrl
+  String profileImageUrl,
+  String role
 ) {}

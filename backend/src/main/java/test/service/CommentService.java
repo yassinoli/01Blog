@@ -11,7 +11,10 @@ import test.entity.Users;
 import test.repository.CommentRepository;
 import test.repository.PostRepository;
 import test.repository.UserRepository;
+
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -20,11 +23,17 @@ public class CommentService {
   private final CommentRepository commentRepository;
   private final PostRepository postRepository;
   private final UserRepository userRepository;
+  private final WebSocketService webSocketService;
 
-  public CommentService(CommentRepository commentRepository, PostRepository postRepository, UserRepository userRepository) {
+  public CommentService(
+      CommentRepository commentRepository,
+      PostRepository postRepository,
+      UserRepository userRepository,
+      WebSocketService webSocketService) {
     this.commentRepository = commentRepository;
     this.postRepository = postRepository;
     this.userRepository = userRepository;
+    this.webSocketService = webSocketService;
   }
 
   public CommentResponse createComment(CreateCommentRequest request, UUID userId) {
@@ -35,8 +44,20 @@ public class CommentService {
     if (request.content() == null || request.content().isBlank()) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Comment content is required");
     }
-    Comment comment = new Comment(author, post, request.content().trim());
-    return toResponse(commentRepository.save(comment));
+    Comment saved = commentRepository.save(new Comment(author, post, request.content().trim()));
+    CommentResponse response = toResponse(saved);
+
+    Map<String, Object> wsPayload = new HashMap<>();
+    wsPayload.put("postId", post.getId().toString());
+    wsPayload.put("id", response.id().toString());
+    wsPayload.put("content", response.content());
+    wsPayload.put("createdAt", response.createdAt().toString());
+    wsPayload.put("authorId", response.authorId().toString());
+    wsPayload.put("authorUsername", response.authorUsername());
+    wsPayload.put("authorProfileImageUrl", response.authorProfileImageUrl());
+    webSocketService.broadcast("COMMENT", wsPayload);
+
+    return response;
   }
 
   public List<CommentResponse> getCommentsByPost(UUID postId) {
@@ -44,10 +65,12 @@ public class CommentService {
         .stream().map(this::toResponse).toList();
   }
 
-  public void deleteComment(UUID commentId, UUID userId) {
+  public void deleteComment(UUID commentId, UUID userId, boolean isAdmin) {
     Comment comment = commentRepository.findById(commentId)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comment not found"));
-    if (!comment.getAuthor().getId().equals(userId)) {
+    boolean isCommentOwner = comment.getAuthor().getId().equals(userId);
+    boolean isPostOwner = comment.getPost().getAuthor().getId().equals(userId);
+    if (!isCommentOwner && !isPostOwner && !isAdmin) {
       throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only delete your own comments");
     }
     commentRepository.delete(comment);
