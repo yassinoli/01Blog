@@ -1,11 +1,15 @@
 <header class="app-header">
   <div class="header-container">
-    <h1 class="logo">{{ title }}</h1>
+    <a class="logo" routerLink="/home">{{ title }}</a>
     <nav class="nav-links">
+      @if (isAuthenticated) {
       <a routerLink="/profile" routerLinkActive="active">Profile</a>
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
+      <a routerLink="/home" routerLinkActive="active">Home</a>
+      <button class="logout-button" type="button" (click)="logout()">Log out</button>
+      } @else {
       <a routerLink="/login" routerLinkActive="active">Login</a>
       <a routerLink="/register" routerLinkActive="active">Register</a>
+      }
     </nav>
   </div>
 </header>

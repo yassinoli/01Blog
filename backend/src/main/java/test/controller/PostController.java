@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import test.dto.CreatePostRequest;
 import test.dto.PostResponse;
+import test.dto.UpdatePostRequest;
 import test.service.PostService;
 
 import java.util.List;
@@ -40,6 +41,17 @@ public ResponseEntity<PostResponse> createPost(
   @GetMapping
   public List<PostResponse> getAllPosts() {
     return postService.getAllPosts();
+  }
+
+  @GetMapping("/feed")
+  public List<PostResponse> getFeedPosts(@AuthenticationPrincipal String userId) {
+    return postService.getFeedPosts(UUID.fromString(userId));
+  }
+
+  @PutMapping("/{id}")
+  public PostResponse updatePost(@PathVariable UUID id, @RequestBody UpdatePostRequest request,
+      @AuthenticationPrincipal String userId) {
+    return postService.updatePost(id, UUID.fromString(userId), request);
   }
 
   @GetMapping("/user/{userId}")

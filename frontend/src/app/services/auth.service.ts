@@ -34,6 +34,10 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/login`, { identifier, password });
   }
 
+  logout(): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/logout`, {});
+  }
+
   getProfileImageUrl(profileImageUrl?: string | null): string | null {
     if (!profileImageUrl) return null;
     return `http://localhost:8080${profileImageUrl}`;

@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import jakarta.validation.Valid;
@@ -56,5 +57,12 @@ public class AuthController {
         } catch (IllegalArgumentException ex) {
             throw new BlogApiException(HttpStatus.UNAUTHORIZED, ex.getMessage());
         }
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@RequestHeader("Authorization") String authorization) {
+        String token = authorization.substring("Bearer ".length());
+        authService.logout(token);
+        return ResponseEntity.noContent().build();
     }
 }

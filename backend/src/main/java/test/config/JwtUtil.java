@@ -9,6 +9,8 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.UUID;
+import java.time.Instant;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class JwtUtil {
@@ -16,6 +18,7 @@ public class JwtUtil {
   // Testing only — at least 32 characters. Move this to an env var later.
   private static final String SECRET = "change-this-secret-key-for-01blog-testing-only-123456";
   private static final long EXPIRATION_MS = 24 * 60 * 60 * 1000; // 24 hours
+  private final ConcurrentHashMap<String, Instant> revokedTokens = new ConcurrentHashMap<>();
 
   private SecretKey getKey() {
     return Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
@@ -38,10 +41,19 @@ public class JwtUtil {
   public boolean isValid(String token) {
     try {
       parse(token);
+      Instant revokedUntil = revokedTokens.get(token);
+      if (revokedUntil == null) return true;
+      if (Instant.now().isBefore(revokedUntil)) return false;
+      revokedTokens.remove(token, revokedUntil);
       return true;
     } catch (Exception e) {
       return false;
     }
+  }
+
+  public void revokeToken(String token) {
+    Claims claims = parse(token);
+    revokedTokens.put(token, claims.getExpiration().toInstant());
   }
 
   private Claims parse(String token) {

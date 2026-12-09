@@ -1,38 +1,19 @@
-
-    .page-container {
-      padding: 10px 0;
-    }
-    .create-post {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-    .create-post textarea {
-      padding: 8px;
-      resize: vertical;
-    }
-    .create-post input[type="text"] {
-      padding: 8px;
-    }
-    .image-upload {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .create-post button {
-      align-self: flex-end;
-    }
-    .post {
-      border: 1px solid #ddd;
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-    .post h3 {
-      margin: 8px 0 4px;
-    }
-    .post small {
-      color: #888;
-    }
-  
+.home-page { width: min(760px, calc(100% - 32px)); margin: 30px auto 56px; }
+.create-post, .post, .feed-state { padding: 20px; margin-bottom: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 4px 14px rgba(20, 32, 60, .035); }
+.create-post { display: flex; flex-direction: column; gap: 12px; }
+.create-post input[type="text"], .create-post textarea, .post input, .post textarea, .comments input { width: 100%; padding: 11px 12px; border: 1px solid #d6dce7; border-radius: 9px; background: #fff; }
+.create-post textarea, .post textarea { resize: vertical; }
+.image-upload { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .9rem; }
+.create-post button, .post button { width: fit-content; padding: 8px 12px; color: var(--ink); background: #f2f4f8; border: 1px solid var(--line); border-radius: 8px; font-size: .88rem; font-weight: 600; }
+.create-post button { align-self: flex-end; color: white; background: var(--accent); border-color: var(--accent); }
+.create-post button:hover { background: var(--accent-hover); }
+.post > a, .comment > a { font-weight: 650; text-decoration: none; }
+.post h3 { margin: 12px 0 5px; font-size: 1.1rem; }
+.post p { margin: 8px 0; white-space: pre-wrap; }
+.post small { color: var(--muted); font-size: .82rem; }
+.post-image { display: block; width: 100%; max-height: 480px; margin: 14px 0; object-fit: cover; border-radius: 10px; }
+.post > button { margin: 12px 8px 0 0; }
+.comments { display: grid; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.comment { padding: 12px; background: var(--canvas); border-radius: 9px; }
+.comment p { margin: 5px 0; }
+.feed-state { color: var(--muted); text-align: center; }

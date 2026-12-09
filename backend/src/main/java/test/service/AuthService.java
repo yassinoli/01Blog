@@ -84,4 +84,8 @@ public class AuthService {
                 user.getBio(),
                 user.getProfileImageUrl());
     }
+
+    public void logout(String token) {
+        jwtUtil.revokeToken(token);
+    }
 }

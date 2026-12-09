@@ -1,3 +1,4 @@
+<section class="home-page">
 <div class="create-post">
   <input [(ngModel)]="newPostTitle" type="text" placeholder="Post title" />
   <textarea [(ngModel)]="newPostContent" placeholder="What's on your mind?" rows="3"></textarea>
@@ -12,9 +13,9 @@
 </div>
 
 @if (loading) {
-<p>Loading posts...</p>
+<p class="feed-state">Loading posts...</p>
 } @else if (posts.length === 0) {
-<p>No posts yet — follow some users to fill your feed!</p>
+<p class="feed-state">No posts yet — follow some users to fill your feed!</p>
 } @else {
 @for (post of posts; track post.id) {
 <div class="post">
@@ -48,9 +49,6 @@
   }
 
   @if (isMyPost(post)) {
-  <button (click)="deletePost(post.id)">Delete</button>
-  }
-  @if (isMyPost(post)) {
   <button (click)="startEdit(post)">Edit</button>
   <button (click)="deletePost(post.id)">Delete</button>
   }
@@ -63,3 +61,4 @@
 </div>
 }
 }
+</section>
