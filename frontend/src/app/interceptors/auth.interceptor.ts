@@ -1,13 +1,28 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { catchError, throwError } from 'rxjs';
+import { AuthService } from '../services/auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const router = inject(Router);
+  const authService = inject(AuthService);
   const token = localStorage.getItem('auth_token');
 
   if (token) {
     req = req.clone({
-      setHeaders: { Authorization: `Bearer ${token}` }
+      setHeaders: { Authorization: `Bearer ${token}` },
     });
   }
 
-  return next(req);
+  return next(req).pipe(
+    catchError((error: HttpErrorResponse) => {
+      const isAuthEndpoint = req.url.includes('/api/auth/login') || req.url.includes('/api/auth/register');
+      if (!isAuthEndpoint && (error.status === 401 || (error.status === 403 && error.error?.message?.toLowerCase().includes('banned')))) {
+        authService.clearSession();
+        router.navigate(['/login']);
+      }
+      return throwError(() => error);
+    })
+  );
 };

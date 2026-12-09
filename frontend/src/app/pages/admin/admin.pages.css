@@ -1,0 +1,10 @@
+.nav-pills .nav-link {
+  color: var(--text-ink);
+  border: 1px solid var(--border-line);
+}
+
+.nav-pills .nav-link.active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}

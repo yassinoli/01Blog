@@ -11,6 +11,18 @@ export interface RegisterData {
   bio: string;
 }
 
+export interface CurrentUser {
+  token?: string;
+  id: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  bio: string;
+  profileImageUrl?: string | null;
+  role?: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -20,9 +32,6 @@ export class AuthService {
 
   registerWithImage(data: RegisterData, file?: File): Observable<any> {
     const formData = new FormData();
-    // Blob with application/json is required — a plain string hits the
-    // backend 500 "Content-Type 'application/octet-stream' is not supported".
-    // Do NOT set Content-Type manually, the browser sets multipart/form-data.
     formData.append('user', new Blob([JSON.stringify(data)], { type: 'application/json' }));
     if (file) {
       formData.append('image', file);
@@ -40,6 +49,45 @@ export class AuthService {
 
   getProfileImageUrl(profileImageUrl?: string | null): string | null {
     if (!profileImageUrl) return null;
+    if (profileImageUrl.startsWith('http')) return profileImageUrl;
     return `http://localhost:8080${profileImageUrl}`;
+  }
+
+  getToken(): string | null {
+    return localStorage.getItem('auth_token');
+  }
+
+  isAuthenticated(): boolean {
+    const token = this.getToken();
+    return token !== null && token !== '';
+  }
+
+  getCurrentUser(): CurrentUser | null {
+    const saved = localStorage.getItem('currentUser');
+    if (!saved) return null;
+    try {
+      return JSON.parse(saved) as CurrentUser;
+    } catch {
+      return null;
+    }
+  }
+
+  getCurrentUserId(): string | null {
+    return this.getCurrentUser()?.id ?? null;
+  }
+
+  isAdmin(): boolean {
+    return (this.getCurrentUser()?.role ?? 'USER').toUpperCase() === 'ADMIN';
+  }
+
+  updateStoredUser(partial: Partial<CurrentUser>) {
+    const current = this.getCurrentUser();
+    if (!current) return;
+    localStorage.setItem('currentUser', JSON.stringify({ ...current, ...partial }));
+  }
+
+  clearSession() {
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('currentUser');
   }
 }

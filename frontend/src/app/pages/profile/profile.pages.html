@@ -1,87 +1,215 @@
-<div class="social-profile">
+<div class="container" style="max-width: 880px;">
   @if (loading) {
-  <p>Loading profile...</p>
+    <div class="blog-card p-4 text-center text-muted-custom">Loading block...</div>
   } @else if (errorMessage) {
-  <p class="error-banner">{{ errorMessage }}</p>
+    <div class="blog-card p-4 text-center text-danger">{{ errorMessage }}</div>
   } @else if (profile) {
+    <section class="blog-card overflow-hidden mb-4">
+      <div class="cover"></div>
 
-  <!-- Cover header -->
-  <div class="cover"></div>
-
-  <!-- Profile info -->
-  <div class="profile-header">
-    @if (imageUrl) {
-    <img [src]="imageUrl" alt="Profile image" class="avatar" />
-    } @else {
-    <div class="avatar-placeholder">{{ profile.firstName[0] }}{{ profile.lastName[0] }}</div>
-    }
-
-    <div class="profile-actions">
-      @if (isOwner) {
-      <button class="btn-edit" (click)="startEdit()">Edit Profile</button>
-      } @else {
-      @if (isFollowing) {
-      <button class="btn-following" (click)="toggleFollow()">Following</button>
-      } @else {
-      <button class="btn-follow" (click)="toggleFollow()">Follow</button>
-      }
-      }
-    </div>
-
-    <h1>{{ profile.firstName }} {{ profile.lastName }}</h1>
-    <p class="username">&#64;{{ profile.username }}</p>
-    <p class="bio">{{ profile.bio }}</p>
-
-    <div class="stats">
-      <span><strong>{{ postsCount }}</strong> Posts</span>
-      <span><strong>{{ followersCount }}</strong> Followers</span>
-      <span><strong>{{ followingCount }}</strong> Following</span>
-    </div>
-  </div>
-
-  <!-- Tabs -->
-  <div class="tabs">
-    <button class="tab active">Posts</button>
-    <button class="tab">Media</button>
-    <button class="tab">Likes</button>
-  </div>
-
-  <!-- Posts feed -->
-  <div class="posts">
-    @if (posts.length === 0) {
-    <p class="no-posts">No posts yet.</p>
-    } @else {
-    @for (post of posts; track post.id) {
-    <div class="post-card">
-      <p class="post-text">{{ post.content }}</p>
-      <span class="post-date">{{ post.createdAt }}</span>
-      <button class="btn-like" (click)="toggleLike(post)">
-        {{ post.likedByMe ? 'Unlike' : 'Like' }} ({{ post.likesCount ?? 0 }})
-      </button>
-      <button (click)="toggleComments(post)">Comments ({{ post.comments?.length ?? 0 }})</button>
-      @if (post.showComments) {
-      <div class="comments">
-        @for (comment of post.comments; track comment.id) {
-        <div class="comment">
-          <a [routerLink]="['/profile', comment.authorId]">{{ comment.authorUsername }}</a>
-          <p>{{ comment.content }}</p>
-          <small>{{ comment.createdAt }}</small>
-          @if (isMyComment(comment)) {
-          <button (click)="deleteComment(post, comment)">Delete</button>
+      <div class="px-3 px-md-4 pb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+          @if (imageUrl) {
+            <img [src]="imageUrl" [alt]="profile.username" class="avatar-lg" />
+          } @else {
+            <div class="avatar-lg avatar-placeholder">
+              {{ profile.firstName[0] }}{{ profile.lastName[0] }}
+            </div>
           }
-        </div>
-        }
-        <input [(ngModel)]="post.newCommentText" placeholder="Write a comment...">
-        <button (click)="addComment(post)">Comment</button>
-      </div>
-      }
-    </div>
-    }
-    }
-  </div>
 
-  <a routerLink="/home" class="back-home">
-    <span class="arrow">←</span> Back to Home
-  </a>
+          <div class="d-flex flex-wrap gap-2 mt-2">
+            @if (isOwner) {
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="startEdit()">
+                ✏️ Edit Profile
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="btn btn-sm"
+                [class.btn-outline-secondary]="isFollowing"
+                [class.btn-accent]="!isFollowing"
+                (click)="toggleFollow()"
+              >
+                {{ isFollowing ? 'Subscribed ✓' : '+ Subscribe' }}
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-warning" (click)="openReportUser()">
+                🚩 Report User
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h1 class="h4 fw-bold mb-0">{{ profile.firstName }} {{ profile.lastName }}</h1>
+            @if (profile.role === 'ADMIN') {
+              <span class="badge bg-warning text-dark">ADMIN</span>
+            }
+            @if (profile.banned) {
+              <span class="badge bg-danger">BANNED</span>
+            }
+          </div>
+          <p class="text-muted-custom mb-2">&#64;{{ profile.username }}</p>
+          @if (profile.bio) {
+            <p class="mb-3" style="white-space: pre-wrap;">{{ profile.bio }}</p>
+          }
+
+          <div class="d-flex flex-wrap gap-4 small text-muted-custom">
+            <span><strong class="text-body">{{ postsCount }}</strong> Posts</span>
+            <span><strong class="text-body">{{ followersCount }}</strong> Subscribers</span>
+            <span><strong class="text-body">{{ followingCount }}</strong> Subscribed</span>
+          </div>
+        </div>
+
+        @if (editingProfile) {
+          <div class="mt-4 p-3 rounded border bg-body-tertiary">
+            <h2 class="h6 fw-bold mb-3">Edit Your Profile</h2>
+            <div class="row g-2 mb-2">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">First Name</label>
+                <input type="text" class="form-control" [(ngModel)]="editFirstName" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Last Name</label>
+                <input type="text" class="form-control" [(ngModel)]="editLastName" />
+              </div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Bio</label>
+              <textarea class="form-control" rows="2" [(ngModel)]="editBio" maxlength="500"></textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Profile Picture</label>
+              <input type="file" class="form-control form-control-sm" accept="image/*" (change)="onAvatarSelected($event)" />
+              @if (editAvatarPreview) {
+                <img [src]="editAvatarPreview" alt="Avatar preview" class="mt-2 rounded-circle object-fit-cover" style="width: 72px; height: 72px;" />
+              }
+            </div>
+            @if (profileSaveError) {
+              <div class="text-danger small mb-2">{{ profileSaveError }}</div>
+            }
+            <div class="d-flex gap-2 justify-content-end">
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cancelEditProfile()">Cancel</button>
+              <button
+                type="button"
+                class="btn btn-sm btn-accent"
+                [disabled]="savingProfile || !editFirstName.trim() || !editLastName.trim()"
+                (click)="saveProfile()"
+              >
+                {{ savingProfile ? 'Saving...' : 'Save Profile' }}
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Tabs -->
+      <div class="d-flex border-top">
+        <button
+          type="button"
+          class="tab-btn flex-fill py-3"
+          [class.active]="activeTab === 'posts'"
+          (click)="switchTab('posts')"
+        >
+          Posts ({{ posts.length }})
+        </button>
+        <button
+          type="button"
+          class="tab-btn flex-fill py-3"
+          [class.active]="activeTab === 'media'"
+          (click)="switchTab('media')"
+        >
+          Media
+        </button>
+        <button
+          type="button"
+          class="tab-btn flex-fill py-3"
+          [class.active]="activeTab === 'likes'"
+          (click)="switchTab('likes')"
+        >
+          Likes
+        </button>
+      </div>
+    </section>
+
+    <!-- Create Post on Personal Block -->
+    @if (isOwner && activeTab === 'posts') {
+      <section class="blog-card p-3 p-md-4 mb-4">
+        <h2 class="h6 fw-bold mb-3">Create a new post on your block</h2>
+        <div class="mb-2">
+          <input [(ngModel)]="newPostTitle" type="text" class="form-control" placeholder="Post title" />
+        </div>
+        <div class="mb-3">
+          <textarea [(ngModel)]="newPostContent" class="form-control" rows="3" placeholder="Document your journey..."></textarea>
+        </div>
+        @if (mediaPreviewUrl) {
+          <div class="position-relative mb-3">
+            @if (mediaPreviewType === 'VIDEO') {
+              <video [src]="mediaPreviewUrl" controls class="w-100 rounded border bg-black" style="max-height: 300px;"></video>
+            } @else {
+              <img [src]="mediaPreviewUrl" alt="Preview" class="img-fluid rounded border w-100 object-fit-cover" style="max-height: 300px;" />
+            }
+            <button type="button" class="btn btn-sm btn-dark position-absolute top-0 end-0 m-2" (click)="clearMediaPreview()">
+              ✕ Remove
+            </button>
+          </div>
+        }
+        @if (postError) {
+          <div class="alert alert-danger py-2 small mb-2">{{ postError }}</div>
+        }
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <label class="btn btn-sm btn-outline-secondary mb-0">
+            📎 Add Image / Video
+            <input type="file" hidden accept="image/*,video/*" (change)="onMediaSelected($event)" />
+          </label>
+          <button
+            type="button"
+            class="btn btn-accent px-4"
+            [disabled]="creatingPost || !newPostTitle.trim() || !newPostContent.trim()"
+            (click)="createPost()"
+          >
+            {{ creatingPost ? 'Publishing...' : 'Publish Post' }}
+          </button>
+        </div>
+      </section>
+    }
+
+    <!-- Posts / Media / Likes list -->
+    @if (activeTab === 'likes' && loadingLikes) {
+      <div class="blog-card p-4 text-center text-muted-custom">Loading liked posts...</div>
+    } @else if (displayedPosts.length === 0) {
+      <div class="blog-card p-4 text-center text-muted-custom">
+        @if (activeTab === 'media') {
+          No media posts yet.
+        } @else if (activeTab === 'likes') {
+          No liked posts yet.
+        } @else {
+          No posts on this block yet.
+        }
+      </div>
+    } @else {
+      @for (post of displayedPosts; track post.id) {
+        <app-post-card
+          [post]="post"
+          (deleted)="onPostDeleted($event)"
+          (reportRequested)="openReportPost($event)"
+        />
+      }
+    }
+
+    <div class="mt-3">
+      <a routerLink="/home" class="btn btn-sm btn-outline-secondary">← Back to Feed</a>
+    </div>
   }
 </div>
+
+@if (profile) {
+  <app-report-modal
+    [open]="reportModalOpen"
+    [targetUserId]="profile.id"
+    [targetUsername]="profile.username"
+    [postId]="reportPostId"
+    [postTitle]="reportPostTitle"
+    (closed)="reportModalOpen = false"
+  />
+}

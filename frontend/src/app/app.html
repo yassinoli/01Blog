@@ -1,19 +1,129 @@
-<header class="app-header">
-  <div class="header-container">
-    <a class="logo" routerLink="/home">{{ title }}</a>
-    <nav class="nav-links">
+<header class="app-header sticky-top border-bottom">
+  <nav class="navbar navbar-expand-md container py-2">
+    <a class="navbar-brand fw-bold fs-4 tracking-tight" [routerLink]="isAuthenticated ? '/home' : '/login'">
+      <span class="brand-badge">01</span>Blog
+    </a>
+
+    <div class="d-flex align-items-center gap-2 ms-auto order-md-3">
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        (click)="themeService.toggleTheme()"
+        [attr.aria-label]="'Toggle dark mode'"
+        title="Toggle dark/light mode"
+      >
+        {{ themeService.theme() === 'dark' ? '☀️ Light' : '🌙 Dark' }}
+      </button>
+
       @if (isAuthenticated) {
-      <a routerLink="/profile" routerLinkActive="active">Profile</a>
-      <a routerLink="/home" routerLinkActive="active">Home</a>
-      <button class="logout-button" type="button" (click)="logout()">Log out</button>
-      } @else {
-      <a routerLink="/login" routerLinkActive="active">Login</a>
-      <a routerLink="/register" routerLinkActive="active">Register</a>
+        <div class="position-relative notification-wrapper">
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary position-relative"
+            (click)="toggleNotifications($event)"
+            aria-label="Notifications"
+          >
+            🔔
+            @if (notificationService.unreadCount() > 0) {
+              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                {{ notificationService.unreadCount() }}
+              </span>
+            }
+          </button>
+
+          @if (notificationsOpen) {
+            <div class="notification-panel blog-card shadow-lg p-0">
+              <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+                <span class="fw-bold small">Notifications</span>
+                @if (notificationService.unreadCount() > 0) {
+                  <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" (click)="markAllRead()">
+                    Mark all read
+                  </button>
+                }
+              </div>
+
+              <div class="notification-list">
+                @if (notificationService.notifications().length === 0) {
+                  <div class="p-3 text-center small text-muted-custom">
+                    No notifications yet. Subscribe to users to get updates!
+                  </div>
+                } @else {
+                  @for (item of notificationService.notifications(); track item.id) {
+                    <div
+                      class="notification-item px-3 py-2 border-bottom d-flex justify-content-between align-items-start gap-2"
+                      [class.unread]="!item.isRead"
+                      (click)="openNotification(item)"
+                    >
+                      <div class="small">
+                        <div [class.fw-semibold]="!item.isRead">{{ item.message }}</div>
+                        <div class="text-muted-custom" style="font-size: 0.72rem;">
+                          {{ item.createdAt | date: 'short' }}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-secondary py-0 px-2 flex-shrink-0"
+                        style="font-size: 0.72rem;"
+                        (click)="toggleReadStatus(item, $event)"
+                      >
+                        {{ item.isRead ? 'Unread' : 'Read' }}
+                      </button>
+                    </div>
+                  }
+                }
+              </div>
+            </div>
+          }
+        </div>
       }
-    </nav>
-  </div>
+
+      <button
+        class="navbar-toggler"
+        type="button"
+        (click)="mobileMenuOpen = !mobileMenuOpen"
+        aria-label="Toggle navigation"
+      >
+        <span class="navbar-toggler-icon"></span>
+      </button>
+    </div>
+
+    <div class="collapse navbar-collapse order-md-2" [class.show]="mobileMenuOpen">
+      <ul class="navbar-nav me-auto mb-2 mb-md-0 gap-1 ms-md-3">
+        @if (isAuthenticated) {
+          <li class="nav-item">
+            <a class="nav-link rounded px-3" routerLink="/home" routerLinkActive="active fw-semibold">Feed</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link rounded px-3" routerLink="/profile" routerLinkActive="active fw-semibold">My Block</a>
+          </li>
+          @if (isAdmin) {
+            <li class="nav-item">
+              <a class="nav-link rounded px-3 text-warning-emphasis fw-semibold" routerLink="/admin" routerLinkActive="active">
+                Admin Dashboard
+              </a>
+            </li>
+          }
+          <li class="nav-item d-md-none mt-2">
+            <button type="button" class="btn btn-sm btn-outline-danger w-100" (click)="logout()">Log out</button>
+          </li>
+        } @else {
+          <li class="nav-item">
+            <a class="nav-link rounded px-3" routerLink="/login" routerLinkActive="active fw-semibold">Login</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link rounded px-3" routerLink="/register" routerLinkActive="active fw-semibold">Register</a>
+          </li>
+        }
+      </ul>
+      @if (isAuthenticated) {
+        <button type="button" class="btn btn-sm btn-outline-danger d-none d-md-inline-block me-2" (click)="logout()">
+          Log out
+        </button>
+      }
+    </div>
+  </nav>
 </header>
 
-<main class="main-content">
+<main class="main-content py-4">
   <router-outlet />
 </main>

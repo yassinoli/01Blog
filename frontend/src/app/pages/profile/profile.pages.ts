@@ -1,19 +1,26 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ProfileService, Profile, Post, AppComment } from './profile.service';
-import { Router, RouterLink, ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { PostCardComponent } from '../../components/post-card/post-card.component';
+import { ReportModalComponent } from '../../components/report-modal/report-modal.component';
+import { AuthService } from '../../services/auth.service';
+import { Post, Profile, ProfileService } from './profile.service';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, PostCardComponent, ReportModalComponent],
   templateUrl: './profile.pages.html',
   styleUrls: ['./profile.pages.css'],
 })
-export class ProfileComponent implements OnInit {
+export class ProfileComponent implements OnInit, OnDestroy {
   private profileService = inject(ProfileService);
+  private authService = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+
+  private routeSub?: Subscription;
 
   profile: Profile | null = null;
   imageUrl: string | null = null;
@@ -24,72 +31,85 @@ export class ProfileComponent implements OnInit {
   postsCount = 0;
   followersCount = 0;
   followingCount = 0;
+
+  activeTab: 'posts' | 'media' | 'likes' = 'posts';
   posts: Post[] = [];
-  newPostText = '';
+  likedPosts: Post[] = [];
+  loadingLikes = false;
 
-  loadPosts(id: string) {
-    this.profileService.getPostsByUser(id).subscribe({
-      next: (posts) => {
-        this.posts = posts;
-        this.postsCount = posts.length;
-        this.posts.forEach(post => { this.loadLikes(post); this.loadComments(post); });
-      },
-      error: () => {
-        this.posts = [];
-      },
-    });
-  }
+  // Create Post on personal block
+  newPostTitle = '';
+  newPostContent = '';
+  selectedMedia: File | null = null;
+  mediaPreviewUrl: string | null = null;
+  mediaPreviewType: 'IMAGE' | 'VIDEO' = 'IMAGE';
+  creatingPost = false;
+  postError = '';
 
-  createPost() {
-    const text = this.newPostText.trim();
-    const authorId = this.profileService.getCurrentUserId();
-    if (!text || !authorId) return;
-    this.profileService.createPost(text.slice(0, 50), text).subscribe({
-      next: (post) => {
-        this.posts = [post, ...this.posts];
-        this.postsCount = this.posts.length;
-        this.newPostText = '';
-      },
-    });
-  }
+  // Edit Profile
+  editingProfile = false;
+  editFirstName = '';
+  editLastName = '';
+  editBio = '';
+  editAvatarFile: File | null = null;
+  editAvatarPreview: string | null = null;
+  savingProfile = false;
+  profileSaveError = '';
 
-  deletePost(postId: string) {
-    this.profileService.deletePost(postId).subscribe({
-      next: () => {
-        this.posts = this.posts.filter((p) => p.id !== postId);
-        this.postsCount = this.posts.length;
-      },
-    });
-  }
+  // Report Modal
+  reportModalOpen = false;
+  reportPostId: string | null = null;
+  reportPostTitle: string | null = null;
 
   ngOnInit() {
-    const routeId = this.route.snapshot.paramMap.get('id');
-    const currentUserId = this.profileService.getCurrentUserId();
-    const id = routeId ?? currentUserId;
-    if (!id) {
-      this.router.navigate(['/login']);
-      return;
-    }
-
-    this.isOwner = id === currentUserId;
-
-    // Show the saved user immediately, so the page never stays on Loading
-    // (only on your own profile — never on someone else's)
-    if (this.isOwner) {
-      const saved = localStorage.getItem('currentUser');
-      if (saved) {
-        try {
-          const local = JSON.parse(saved);
-          this.profile = local;
-          this.imageUrl = this.profileService.getImageUrl(local.profileImageUrl);
-          this.loading = false;
-        } catch {
-          // ignore, backend will fill it in below
-        }
+    this.routeSub = this.route.paramMap.subscribe((params) => {
+      const routeId = params.get('id');
+      const currentUserId = this.profileService.getCurrentUserId();
+      const id = routeId ?? currentUserId;
+      if (!id) {
+        this.router.navigate(['/login']);
+        return;
       }
-    }
+      this.loadProfilePage(id, currentUserId);
+    });
+  }
 
-    this.loadPosts(id);
+  ngOnDestroy() {
+    this.routeSub?.unsubscribe();
+    this.clearMediaPreview();
+    if (this.editAvatarPreview) {
+      URL.revokeObjectURL(this.editAvatarPreview);
+    }
+  }
+
+  private loadProfilePage(id: string, currentUserId: string | null) {
+    this.isOwner = id === currentUserId;
+    this.activeTab = 'posts';
+    this.editingProfile = false;
+    this.errorMessage = '';
+    this.likedPosts = [];
+
+    if (this.isOwner) {
+      const saved = this.authService.getCurrentUser();
+      if (saved) {
+        this.profile = {
+          id: saved.id,
+          firstName: saved.firstName,
+          lastName: saved.lastName,
+          username: saved.username,
+          email: saved.email,
+          bio: saved.bio,
+          profileImageUrl: saved.profileImageUrl,
+          role: saved.role,
+        };
+        this.imageUrl = this.profileService.getImageUrl(saved.profileImageUrl);
+        this.loading = false;
+      }
+    } else {
+      this.loading = true;
+      this.profile = null;
+      this.imageUrl = null;
+    }
 
     this.profileService.getProfile(id).subscribe({
       next: (res) => {
@@ -97,17 +117,24 @@ export class ProfileComponent implements OnInit {
         this.imageUrl = this.profileService.getImageUrl(res.profileImageUrl);
         this.loading = false;
       },
-      error: (err) => {
-        console.error(err);
-        // Keep the saved data if we have it, only show an error if we have nothing
+      error: () => {
         if (!this.profile) {
-          this.errorMessage = 'Could not load profile. Is the backend running on http://localhost:8080?';
+          this.errorMessage = 'Could not load user block.';
         }
         this.loading = false;
       },
     });
 
-    // Real counts for this profile
+    this.profileService.getPostsByUser(id).subscribe({
+      next: (posts) => {
+        this.posts = posts;
+        this.postsCount = posts.length;
+      },
+      error: () => {
+        this.posts = [];
+      },
+    });
+
     this.profileService.followersCount(id).subscribe({
       next: (res) => (this.followersCount = res.count),
     });
@@ -115,7 +142,6 @@ export class ProfileComponent implements OnInit {
       next: (res) => (this.followingCount = res.count),
     });
 
-    // Are you already following this person?
     if (!this.isOwner && currentUserId) {
       this.profileService.isFollowing(currentUserId, id).subscribe({
         next: (res) => (this.isFollowing = res.following),
@@ -123,9 +149,141 @@ export class ProfileComponent implements OnInit {
     }
   }
 
+  get displayedPosts(): Post[] {
+    if (this.activeTab === 'media') {
+      return this.posts.filter((p) => !!p.imageUrl);
+    }
+    if (this.activeTab === 'likes') {
+      return this.likedPosts;
+    }
+    return this.posts;
+  }
+
+  switchTab(tab: 'posts' | 'media' | 'likes') {
+    this.activeTab = tab;
+    if (tab === 'likes' && this.profile && this.likedPosts.length === 0) {
+      this.loadingLikes = true;
+      this.profileService.getLikedPosts(this.profile.id).subscribe({
+        next: (posts) => {
+          this.likedPosts = posts;
+          this.loadingLikes = false;
+        },
+        error: () => {
+          this.loadingLikes = false;
+        },
+      });
+    }
+  }
+
+  onMediaSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.clearMediaPreview();
+    this.selectedMedia = file;
+    this.mediaPreviewType = file.type.startsWith('video/') ? 'VIDEO' : 'IMAGE';
+    this.mediaPreviewUrl = URL.createObjectURL(file);
+  }
+
+  clearMediaPreview() {
+    if (this.mediaPreviewUrl) {
+      URL.revokeObjectURL(this.mediaPreviewUrl);
+    }
+    this.selectedMedia = null;
+    this.mediaPreviewUrl = null;
+  }
+
+  createPost() {
+    const title = this.newPostTitle.trim();
+    const content = this.newPostContent.trim();
+    if (!title || !content) return;
+
+    this.creatingPost = true;
+    this.postError = '';
+    this.profileService.createPost(title, content, this.selectedMedia).subscribe({
+      next: (post) => {
+        this.posts = [post, ...this.posts];
+        this.postsCount = this.posts.length;
+        this.newPostTitle = '';
+        this.newPostContent = '';
+        this.clearMediaPreview();
+        this.creatingPost = false;
+      },
+      error: (err) => {
+        this.creatingPost = false;
+        this.postError = err.error?.message || 'Failed to publish post.';
+      },
+    });
+  }
+
+  onPostDeleted(postId: string) {
+    this.posts = this.posts.filter((p) => p.id !== postId);
+    this.likedPosts = this.likedPosts.filter((p) => p.id !== postId);
+    this.postsCount = this.posts.length;
+  }
+
   startEdit() {
-    // Edit form comes next — for now just a placeholder
-    console.log('Edit profile clicked');
+    if (!this.profile) return;
+    this.editingProfile = true;
+    this.editFirstName = this.profile.firstName;
+    this.editLastName = this.profile.lastName;
+    this.editBio = this.profile.bio || '';
+    this.editAvatarFile = null;
+    this.editAvatarPreview = null;
+    this.profileSaveError = '';
+  }
+
+  cancelEditProfile() {
+    this.editingProfile = false;
+    if (this.editAvatarPreview) {
+      URL.revokeObjectURL(this.editAvatarPreview);
+      this.editAvatarPreview = null;
+    }
+  }
+
+  onAvatarSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (this.editAvatarPreview) {
+      URL.revokeObjectURL(this.editAvatarPreview);
+    }
+    this.editAvatarFile = file;
+    this.editAvatarPreview = URL.createObjectURL(file);
+  }
+
+  saveProfile() {
+    if (!this.profile || !this.editFirstName.trim() || !this.editLastName.trim()) return;
+    this.savingProfile = true;
+    this.profileSaveError = '';
+    this.profileService
+      .updateProfile(
+        this.profile.id,
+        {
+          firstName: this.editFirstName.trim(),
+          lastName: this.editLastName.trim(),
+          bio: this.editBio.trim(),
+        },
+        this.editAvatarFile
+      )
+      .subscribe({
+        next: (updated) => {
+          this.profile = updated;
+          this.imageUrl = this.profileService.getImageUrl(updated.profileImageUrl);
+          this.authService.updateStoredUser({
+            firstName: updated.firstName,
+            lastName: updated.lastName,
+            bio: updated.bio,
+            profileImageUrl: updated.profileImageUrl,
+          });
+          this.savingProfile = false;
+          this.cancelEditProfile();
+        },
+        error: (err) => {
+          this.savingProfile = false;
+          this.profileSaveError = err.error?.message || 'Failed to update profile.';
+        },
+      });
   }
 
   toggleFollow() {
@@ -136,9 +294,8 @@ export class ProfileComponent implements OnInit {
       this.profileService.unfollow(currentUserId, this.profile.id).subscribe({
         next: (res) => {
           this.isFollowing = res.following;
-          this.followersCount -= 1;
+          this.followersCount = Math.max(0, this.followersCount - 1);
         },
-        error: (err) => console.error(err),
       });
     } else {
       this.profileService.follow(currentUserId, this.profile.id).subscribe({
@@ -146,72 +303,20 @@ export class ProfileComponent implements OnInit {
           this.isFollowing = res.following;
           this.followersCount += 1;
         },
-        error: (err) => console.error(err),
       });
     }
   }
 
-
-  loadLikes(post: Post) {
-    this.profileService.likeCount(post.id).subscribe({
-      next: (res) => post.likesCount = res.count
-    });
-    this.profileService.isLiked(post.id).subscribe({
-      next: (res) => post.likedByMe = res.liked
-    });
+  openReportUser() {
+    this.reportPostId = null;
+    this.reportPostTitle = null;
+    this.reportModalOpen = true;
   }
 
-  toggleLike(post: Post) {
-    if (post.likedByMe) {
-      this.profileService.unlikePost(post.id).subscribe({
-        next: () => {
-          post.likedByMe = false;
-          post.likesCount = (post.likesCount ?? 1) - 1;
-        },
-        error: (err) => console.error('Unlike failed', err)
-      });
-    } else {
-      this.profileService.likePost(post.id).subscribe({
-        next: () => {
-          post.likedByMe = true;
-          post.likesCount = (post.likesCount ?? 0) + 1;
-        },
-        error: (err) => console.error('Like failed', err)
-      });
-    }
-  }
-
-  loadComments(post: Post) {
-    this.profileService.getComments(post.id).subscribe({
-      next: (comments) => post.comments = comments
-    });
-  }
-
-  toggleComments(post: Post) {
-    post.showComments = !post.showComments;
-  }
-
-  addComment(post: Post) {
-    const content = (post.newCommentText ?? '').trim();
-    if (!content) return;
-    this.profileService.addComment(post.id, content).subscribe({
-      next: (created) => {
-        post.comments = [...(post.comments ?? []), created];
-        post.newCommentText = '';
-      },
-      error: (err) => console.error('Add comment failed', err)
-    });
-  }
-
-  deleteComment(post: Post, comment: AppComment) {
-    this.profileService.deleteComment(comment.id).subscribe({
-      next: () => post.comments = (post.comments ?? []).filter(c => c.id !== comment.id),
-      error: (err) => console.error('Delete comment failed', err)
-    });
-  }
-
-  isMyComment(comment: AppComment) {
-    return comment.authorId === this.profileService.getCurrentUserId();
+  openReportPost(post: Post) {
+    this.reportPostId = post.id;
+    this.reportPostTitle = post.title;
+    this.reportModalOpen = true;
   }
 }
 

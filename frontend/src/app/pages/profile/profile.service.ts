@@ -10,19 +10,26 @@ export interface Profile {
   email: string;
   bio: string;
   profileImageUrl?: string | null;
+  role?: string;
+  banned?: boolean;
+  createdAt?: string;
 }
-
 
 export interface Post {
   id: string;
   title: string;
   content: string;
-  imageUrl?: string;
+  imageUrl?: string | null;
+  mediaType?: 'IMAGE' | 'VIDEO' | null;
+  hidden?: boolean;
   createdAt: string;
   authorId: string;
   authorUsername: string;
-  authorProfileImageUrl?: string;
+  authorFirstName?: string;
+  authorLastName?: string;
+  authorProfileImageUrl?: string | null;
   likesCount?: number;
+  commentsCount?: number;
   likedByMe?: boolean;
   comments?: AppComment[];
   showComments?: boolean;
@@ -35,7 +42,7 @@ export interface AppComment {
   createdAt: string;
   authorId: string;
   authorUsername: string;
-  authorProfileImageUrl?: string;
+  authorProfileImageUrl?: string | null;
 }
 
 @Injectable({
@@ -43,46 +50,100 @@ export interface AppComment {
 })
 export class ProfileService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/users';
+  private usersUrl = 'http://localhost:8080/api/users';
+  private postsUrl = 'http://localhost:8080/api/posts';
+  private likesUrl = 'http://localhost:8080/api/likes';
+  private commentsUrl = 'http://localhost:8080/api/comments';
+  private followsUrl = 'http://localhost:8080/api/follows';
 
   getProfile(id: string): Observable<Profile> {
-    return this.http.get<Profile>(`${this.apiUrl}/${id}`);
+    return this.http.get<Profile>(`${this.usersUrl}/${id}`);
   }
 
-  getAllPosts() {
-    return this.http.get<Post[]>(this.postsUrl);
+  searchUsers(query = ''): Observable<Profile[]> {
+    const q = query.trim();
+    return this.http.get<Profile[]>(q ? `${this.usersUrl}?q=${encodeURIComponent(q)}` : this.usersUrl);
   }
 
-  getFeedPosts() {
-    return this.http.get<Post[]>(`${this.postsUrl}/feed`);
+  updateProfile(
+    id: string,
+    data: { firstName: string; lastName: string; bio: string },
+    image?: File | null
+  ): Observable<Profile> {
+    const formData = new FormData();
+    formData.append('user', new Blob([JSON.stringify(data)], { type: 'application/json' }));
+    if (image) {
+      formData.append('image', image);
+    }
+    return this.http.put<Profile>(`${this.usersUrl}/${id}`, formData);
   }
 
-  updatePost(postId: string, title: string, content: string) {
-    return this.http.put<Post>(`${this.postsUrl}/${postId}`, { title, content });
+  getAllPosts(page = 0, size = 20): Observable<Post[]> {
+    return this.http.get<Post[]>(`${this.postsUrl}?page=${page}&size=${size}`);
+  }
+
+  getFeedPosts(page = 0, size = 20): Observable<Post[]> {
+    return this.http.get<Post[]>(`${this.postsUrl}/feed?page=${page}&size=${size}`);
+  }
+
+  getPostsByUser(userId: string): Observable<Post[]> {
+    return this.http.get<Post[]>(`${this.postsUrl}/user/${userId}`);
+  }
+
+  getLikedPosts(userId: string): Observable<Post[]> {
+    return this.http.get<Post[]>(`${this.postsUrl}/liked/${userId}`);
+  }
+
+  createPost(title: string, content: string, media?: File | null): Observable<Post> {
+    const formData = new FormData();
+    formData.append('post', new Blob([JSON.stringify({ title, content })], { type: 'application/json' }));
+    if (media) {
+      formData.append('media', media);
+    }
+    return this.http.post<Post>(this.postsUrl, formData);
+  }
+
+  updatePost(
+    postId: string,
+    title: string,
+    content: string,
+    media?: File | null,
+    removeMedia = false
+  ): Observable<Post> {
+    const formData = new FormData();
+    formData.append('post', new Blob([JSON.stringify({ title, content, removeMedia })], { type: 'application/json' }));
+    if (media) {
+      formData.append('media', media);
+    }
+    return this.http.put<Post>(`${this.postsUrl}/${postId}`, formData);
+  }
+
+  deletePost(postId: string): Observable<void> {
+    return this.http.delete<void>(`${this.postsUrl}/${postId}`);
   }
 
   follow(followerId: string, followingId: string): Observable<{ following: boolean }> {
-    return this.http.post<{ following: boolean }>('http://localhost:8080/api/follows', { followerId, followingId });
+    return this.http.post<{ following: boolean }>(this.followsUrl, { followerId, followingId });
   }
 
   unfollow(followerId: string, followingId: string): Observable<{ following: boolean }> {
     return this.http.delete<{ following: boolean }>(
-      `http://localhost:8080/api/follows?followerId=${followerId}&followingId=${followingId}`
+      `${this.followsUrl}?followerId=${followerId}&followingId=${followingId}`
     );
   }
 
   isFollowing(followerId: string, followingId: string): Observable<{ following: boolean }> {
     return this.http.get<{ following: boolean }>(
-      `http://localhost:8080/api/follows/is-following?followerId=${followerId}&followingId=${followingId}`
+      `${this.followsUrl}/is-following?followerId=${followerId}&followingId=${followingId}`
     );
   }
 
   followersCount(userId: string): Observable<{ count: number }> {
-    return this.http.get<{ count: number }>(`http://localhost:8080/api/follows/count/followers/${userId}`);
+    return this.http.get<{ count: number }>(`${this.followsUrl}/count/followers/${userId}`);
   }
 
   followingCount(userId: string): Observable<{ count: number }> {
-    return this.http.get<{ count: number }>(`http://localhost:8080/api/follows/count/following/${userId}`);
+    return this.http.get<{ count: number }>(`${this.followsUrl}/count/following/${userId}`);
   }
 
   getCurrentUserId(): string | null {
@@ -94,8 +155,6 @@ export class ProfileService {
       return null;
     }
   }
-
-  private likesUrl = 'http://localhost:8080/api/likes';
 
   likePost(postId: string) {
     return this.http.post<{ liked: boolean }>(this.likesUrl, { postId });
@@ -113,43 +172,25 @@ export class ProfileService {
     return this.http.get<{ count: number }>(`${this.likesUrl}/count/${postId}`);
   }
 
+  getMediaUrl(mediaUrl?: string | null): string | null {
+    if (!mediaUrl) return null;
+    if (mediaUrl.startsWith('http')) return mediaUrl;
+    return `http://localhost:8080${mediaUrl}`;
+  }
+
   getImageUrl(profileImageUrl?: string | null): string | null {
-    if (!profileImageUrl) return null;
-    return `http://localhost:8080${profileImageUrl}`;
+    return this.getMediaUrl(profileImageUrl);
   }
 
-  private postsUrl = 'http://localhost:8080/api/posts';
-
-  getPostsByUser(userId: string) {
-    return this.http.get<Post[]>(`${this.postsUrl}/user/${userId}`);
-  }
-
-  createPost(title: string, content: string, image?: File | null) {
-    const formData = new FormData();
-    formData.append('post', new Blob([JSON.stringify({ title, content })], { type: 'application/json' }));
-    if (image) {
-      formData.append('image', image);
-    }
-    return this.http.post<Post>(this.postsUrl, formData);
-  }
-
-  deletePost(postId: string) {
-    return this.http.delete(`${this.postsUrl}/${postId}`);
-  }
-
-  private commentsUrl = 'http://localhost:8080/api/comments';
-
-  getComments(postId: string) {
+  getComments(postId: string): Observable<AppComment[]> {
     return this.http.get<AppComment[]>(`${this.commentsUrl}/post/${postId}`);
   }
 
-  addComment(postId: string, content: string) {
+  addComment(postId: string, content: string): Observable<AppComment> {
     return this.http.post<AppComment>(this.commentsUrl, { postId, content });
   }
 
-  deleteComment(commentId: string) {
-    return this.http.delete(`${this.commentsUrl}/${commentId}`);
+  deleteComment(commentId: string): Observable<void> {
+    return this.http.delete<void>(`${this.commentsUrl}/${commentId}`);
   }
-
-
 }

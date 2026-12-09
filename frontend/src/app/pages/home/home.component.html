@@ -1,64 +1,176 @@
-<section class="home-page">
-<div class="create-post">
-  <input [(ngModel)]="newPostTitle" type="text" placeholder="Post title" />
-  <textarea [(ngModel)]="newPostContent" placeholder="What's on your mind?" rows="3"></textarea>
-  <label class="image-upload">
-    Add an image
-    <input type="file" accept="image/*" (change)="onImageSelected($event)" />
-  </label>
-  @if (selectedImage) {
-  <small>Selected: {{ selectedImage.name }}</small>
-  }
-  <button (click)="createPost()" [disabled]="!newPostTitle.trim() || !newPostContent.trim()">Post</button>
-</div>
+<div class="container" style="max-width: 1080px;">
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <!-- Create Post Card -->
+      <section class="blog-card p-3 p-md-4 mb-4">
+        <h2 class="h6 fw-bold mb-3">Share a learning update</h2>
+        <div class="mb-2">
+          <input
+            [(ngModel)]="newPostTitle"
+            type="text"
+            class="form-control"
+            placeholder="Post title (e.g., What I learned about Spring Security)"
+          />
+        </div>
+        <div class="mb-3">
+          <textarea
+            [(ngModel)]="newPostContent"
+            class="form-control"
+            rows="3"
+            placeholder="Document your progress, discoveries, or questions..."
+          ></textarea>
+        </div>
 
-@if (loading) {
-<p class="feed-state">Loading posts...</p>
-} @else if (posts.length === 0) {
-<p class="feed-state">No posts yet — follow some users to fill your feed!</p>
-} @else {
-@for (post of posts; track post.id) {
-<div class="post">
-  <a [routerLink]="['/profile', post.authorId]">&#64;{{ post.authorUsername }}</a>
-  <h3>{{ post.title }}</h3>
-  <p>{{ post.content }}</p>
-  @if (post.imageUrl) {
-  <img [src]="'http://localhost:8080' + post.imageUrl" alt="Post image" class="post-image">
-  }
-  <small>{{ post.createdAt }}</small>
-  <button (click)="toggleLike(post)">
-    {{ post.likedByMe ? 'Liked' : 'Like' }} ({{ post.likesCount ?? 0 }})
-  </button>
+        @if (mediaPreviewUrl) {
+          <div class="position-relative mb-3">
+            @if (mediaPreviewType === 'VIDEO') {
+              <video [src]="mediaPreviewUrl" controls class="w-100 rounded border bg-black" style="max-height: 320px;"></video>
+            } @else {
+              <img [src]="mediaPreviewUrl" alt="Media preview" class="img-fluid rounded border w-100 object-fit-cover" style="max-height: 320px;" />
+            }
+            <button
+              type="button"
+              class="btn btn-sm btn-dark position-absolute top-0 end-0 m-2"
+              (click)="clearMediaPreview()"
+            >
+              ✕ Remove
+            </button>
+          </div>
+        }
 
-  <button (click)="toggleComments(post)">Comments ({{ post.comments?.length ?? 0 }})</button>
-  @if (post.showComments) {
-  <div class="comments">
-    @for (comment of post.comments; track comment.id) {
-    <div class="comment">
-      <a [routerLink]="['/profile', comment.authorId]">{{ comment.authorUsername }}</a>
-      <p>{{ comment.content }}</p>
-      <small>{{ comment.createdAt }}</small>
-      @if (isMyComment(comment)) {
-      <button (click)="deleteComment(post, comment)">Delete</button>
+        @if (postError) {
+          <div class="alert alert-danger py-2 small mb-2">{{ postError }}</div>
+        }
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <label class="btn btn-sm btn-outline-secondary mb-0">
+            📎 Add Image / Video
+            <input type="file" hidden accept="image/*,video/*" (change)="onMediaSelected($event)" />
+          </label>
+
+          <button
+            type="button"
+            class="btn btn-accent px-4"
+            (click)="createPost()"
+            [disabled]="creatingPost || !newPostTitle.trim() || !newPostContent.trim()"
+          >
+            {{ creatingPost ? 'Publishing...' : 'Publish Post' }}
+          </button>
+        </div>
+      </section>
+
+      <!-- Feed Tabs -->
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="btn-group" role="group" aria-label="Feed filter">
+          <button
+            type="button"
+            class="btn btn-sm"
+            [class.btn-accent]="feedMode === 'feed'"
+            [class.btn-outline-secondary]="feedMode !== 'feed'"
+            (click)="switchFeed('feed')"
+          >
+            Subscribed Feed
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm"
+            [class.btn-accent]="feedMode === 'explore'"
+            [class.btn-outline-secondary]="feedMode !== 'explore'"
+            (click)="switchFeed('explore')"
+          >
+            Explore All
+          </button>
+        </div>
+      </div>
+
+      <!-- Posts Stream -->
+      @if (loading) {
+        <div class="blog-card p-4 text-center text-muted-custom">Loading posts...</div>
+      } @else if (posts.length === 0) {
+        <div class="blog-card p-4 text-center">
+          <p class="text-muted-custom mb-2">
+            @if (feedMode === 'feed') {
+              No posts in your subscribed feed yet. Follow other students or switch to Explore All!
+            } @else {
+              No posts published yet. Be the first to share!
+            }
+          </p>
+          @if (feedMode === 'feed') {
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="switchFeed('explore')">
+              Browse Explore All
+            </button>
+          }
+        </div>
+      } @else {
+        @for (post of posts; track post.id) {
+          <app-post-card
+            [post]="post"
+            (deleted)="onPostDeleted($event)"
+            (reportRequested)="openReportForPost($event)"
+          />
+        }
+
+        @if (loadingMore) {
+          <div class="text-center py-3 small text-muted-custom">Loading more posts...</div>
+        } @else if (hasMore) {
+          <div class="text-center py-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="loadPosts(false)">
+              Load more posts
+            </button>
+          </div>
+        } @else {
+          <div class="text-center py-3 small text-muted-custom">You've reached the end.</div>
+        }
       }
     </div>
-    }
-    <input [(ngModel)]="post.newCommentText" placeholder="Write a comment...">
-    <button (click)="addComment(post)">Comment</button>
-  </div>
-  }
 
-  @if (isMyPost(post)) {
-  <button (click)="startEdit(post)">Edit</button>
-  <button (click)="deletePost(post.id)">Delete</button>
-  }
-  @if (editingPostId === post.id) {
-  <input [(ngModel)]="editTitle" placeholder="Title">
-  <textarea [(ngModel)]="editContent" placeholder="Content"></textarea>
-  <button (click)="saveEdit(post)">Save</button>
-  <button (click)="cancelEdit()">Cancel</button>
-  }
+    <!-- Discover Students Sidebar -->
+    <aside class="col-lg-4">
+      <div class="blog-card p-3 p-md-4 sticky-lg-top" style="top: 84px;">
+        <h3 class="h6 fw-bold mb-3">Discover Students</h3>
+        <div class="input-group input-group-sm mb-3">
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="userSearchQuery"
+            placeholder="Search by name or username..."
+            (input)="loadUsers()"
+          />
+        </div>
+
+        @if (discoveredUsers.length === 0) {
+          <p class="small text-muted-custom mb-0">No students found.</p>
+        } @else {
+          <div class="d-flex flex-column gap-2">
+            @for (user of discoveredUsers; track user.id) {
+              <a
+                [routerLink]="['/profile', user.id]"
+                class="d-flex align-items-center gap-2 p-2 rounded text-decoration-none text-reset user-row"
+              >
+                @if (getAvatarUrl(user.profileImageUrl)) {
+                  <img [src]="getAvatarUrl(user.profileImageUrl)" [alt]="user.username" class="avatar-circle" />
+                } @else {
+                  <span class="avatar-circle">{{ user.firstName[0] }}{{ user.lastName[0] }}</span>
+                }
+                <div class="min-w-0 flex-grow-1">
+                  <div class="fw-semibold small text-truncate">{{ user.firstName }} {{ user.lastName }}</div>
+                  <div class="text-muted-custom text-truncate" style="font-size: 0.78rem;">&#64;{{ user.username }}</div>
+                </div>
+                <span class="btn btn-sm btn-outline-secondary py-0 px-2">View Block</span>
+              </a>
+            }
+          </div>
+        }
+      </div>
+    </aside>
+  </div>
 </div>
-}
-}
-</section>
+
+<app-report-modal
+  [open]="reportModalOpen"
+  [targetUserId]="reportTargetUserId"
+  [targetUsername]="reportTargetUsername"
+  [postId]="reportPostId"
+  [postTitle]="reportPostTitle"
+  (closed)="reportModalOpen = false"
+/>

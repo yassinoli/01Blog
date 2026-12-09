@@ -1,0 +1,313 @@
+<div class="container" style="max-width: 1120px;">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Admin Moderation Dashboard</h1>
+      <p class="text-muted-custom small mb-0">Manage users, moderate posts, and review submitted reports.</p>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="loadAll()">↻ Refresh</button>
+  </div>
+
+  @if (feedbackMessage) {
+    <div class="alert alert-success alert-dismissible py-2 small" role="alert">
+      {{ feedbackMessage }}
+      <button type="button" class="btn-close btn-sm" (click)="feedbackMessage = ''"></button>
+    </div>
+  }
+  @if (errorMessage) {
+    <div class="alert alert-danger alert-dismissible py-2 small" role="alert">
+      {{ errorMessage }}
+      <button type="button" class="btn-close btn-sm" (click)="errorMessage = ''"></button>
+    </div>
+  }
+
+  <!-- Stats -->
+  @if (stats) {
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-4 col-lg-2">
+        <div class="blog-card p-3 text-center">
+          <div class="fs-4 fw-bold">{{ stats.totalUsers }}</div>
+          <div class="small text-muted-custom">Total Users</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <div class="blog-card p-3 text-center">
+          <div class="fs-4 fw-bold text-danger">{{ stats.bannedUsers }}</div>
+          <div class="small text-muted-custom">Banned Users</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <div class="blog-card p-3 text-center">
+          <div class="fs-4 fw-bold">{{ stats.totalPosts }}</div>
+          <div class="small text-muted-custom">Total Posts</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <div class="blog-card p-3 text-center">
+          <div class="fs-4 fw-bold text-warning">{{ stats.hiddenPosts }}</div>
+          <div class="small text-muted-custom">Hidden Posts</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <div class="blog-card p-3 text-center">
+          <div class="fs-4 fw-bold text-danger">{{ stats.pendingReports }}</div>
+          <div class="small text-muted-custom">Pending Reports</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <div class="blog-card p-3 text-center">
+          <div class="fs-4 fw-bold">{{ stats.totalReports }}</div>
+          <div class="small text-muted-custom">Total Reports</div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Section Tabs -->
+  <ul class="nav nav-pills mb-4 gap-2">
+    <li class="nav-item">
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="activeTab === 'reports'"
+        (click)="activeTab = 'reports'"
+      >
+        Reports ({{ reports.length }})
+      </button>
+    </li>
+    <li class="nav-item">
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="activeTab === 'users'"
+        (click)="activeTab = 'users'"
+      >
+        Users ({{ users.length }})
+      </button>
+    </li>
+    <li class="nav-item">
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="activeTab === 'posts'"
+        (click)="activeTab = 'posts'"
+      >
+        Posts ({{ posts.length }})
+      </button>
+    </li>
+  </ul>
+
+  <!-- Reports Tab -->
+  @if (activeTab === 'reports') {
+    <div class="blog-card p-3 p-md-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h5 fw-bold mb-0">Submitted Reports</h2>
+        <div class="btn-group btn-group-sm">
+          <button type="button" class="btn" [class.btn-accent]="reportFilter === 'ALL'" [class.btn-outline-secondary]="reportFilter !== 'ALL'" (click)="reportFilter = 'ALL'">All</button>
+          <button type="button" class="btn" [class.btn-accent]="reportFilter === 'PENDING'" [class.btn-outline-secondary]="reportFilter !== 'PENDING'" (click)="reportFilter = 'PENDING'">Pending</button>
+          <button type="button" class="btn" [class.btn-accent]="reportFilter === 'RESOLVED'" [class.btn-outline-secondary]="reportFilter !== 'RESOLVED'" (click)="reportFilter = 'RESOLVED'">Resolved</button>
+          <button type="button" class="btn" [class.btn-accent]="reportFilter === 'DISMISSED'" [class.btn-outline-secondary]="reportFilter !== 'DISMISSED'" (click)="reportFilter = 'DISMISSED'">Dismissed</button>
+        </div>
+      </div>
+
+      @if (filteredReports.length === 0) {
+        <p class="text-muted-custom mb-0">No reports in this view.</p>
+      } @else {
+        <div class="d-flex flex-column gap-3">
+          @for (report of filteredReports; track report.id) {
+            <div class="p-3 rounded border bg-body-tertiary">
+              <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                <div>
+                  <span
+                    class="badge me-2"
+                    [class.bg-danger]="report.status === 'PENDING'"
+                    [class.bg-success]="report.status === 'RESOLVED'"
+                    [class.bg-secondary]="report.status === 'DISMISSED'"
+                  >
+                    {{ report.status }}
+                  </span>
+                  <strong>Reported:</strong>
+                  <a [routerLink]="['/profile', report.reportedUserId]" class="text-decoration-none">
+                    &#64;{{ report.reportedUsername }}
+                  </a>
+                  @if (report.reportedUserBanned) {
+                    <span class="badge bg-danger ms-1">BANNED</span>
+                  }
+                  <span class="text-muted-custom small ms-2">
+                    by &#64;{{ report.reporterUsername }} · {{ report.createdAt | date: 'medium' }}
+                  </span>
+                </div>
+              </div>
+
+              @if (report.reportedPostTitle) {
+                <div class="small mb-1">
+                  <strong>Post:</strong> "{{ report.reportedPostTitle }}"
+                  @if (report.reportedPostHidden) {
+                    <span class="badge bg-warning text-dark ms-1">HIDDEN</span>
+                  }
+                </div>
+              }
+
+              <p class="mb-2 small"><strong>Reason:</strong> {{ report.reason }}</p>
+
+              @if (report.status === 'PENDING') {
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="handleReport(report, 'DISMISS')">
+                    Dismiss
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-success" (click)="handleReport(report, 'RESOLVE')">
+                    Mark Resolved
+                  </button>
+                  @if (!report.reportedUserBanned) {
+                    <button type="button" class="btn btn-sm btn-warning" (click)="handleReport(report, 'BAN_USER')">
+                      Ban User
+                    </button>
+                  }
+                  @if (report.reportedPostId) {
+                    @if (!report.reportedPostHidden) {
+                      <button type="button" class="btn btn-sm btn-outline-warning" (click)="handleReport(report, 'HIDE_POST')">
+                        Hide Post
+                      </button>
+                    }
+                    <button type="button" class="btn btn-sm btn-outline-danger" (click)="handleReport(report, 'DELETE_POST')">
+                      Delete Post
+                    </button>
+                  }
+                  <button type="button" class="btn btn-sm btn-danger" (click)="handleReport(report, 'DELETE_USER')">
+                    Delete User
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Users Tab -->
+  @if (activeTab === 'users') {
+    <div class="blog-card p-3 p-md-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h5 fw-bold mb-0">Users</h2>
+        <input
+          type="text"
+          class="form-control form-control-sm"
+          style="max-width: 260px;"
+          [(ngModel)]="userQuery"
+          placeholder="Filter by username or email..."
+        />
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of filteredUsers; track user.id) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/profile', user.id]" class="fw-semibold text-decoration-none">
+                    &#64;{{ user.username }}
+                  </a>
+                  <div class="small text-muted-custom">{{ user.firstName }} {{ user.lastName }}</div>
+                </td>
+                <td class="small">{{ user.email }}</td>
+                <td>
+                  <span class="badge" [class.bg-warning]="user.role === 'ADMIN'" [class.text-dark]="user.role === 'ADMIN'" [class.bg-secondary]="user.role !== 'ADMIN'">
+                    {{ user.role || 'USER' }}
+                  </span>
+                </td>
+                <td>
+                  @if (user.banned) {
+                    <span class="badge bg-danger">Banned</span>
+                  } @else {
+                    <span class="badge bg-success">Active</span>
+                  }
+                </td>
+                <td class="text-end">
+                  @if (user.id !== currentUserId) {
+                    <div class="btn-group btn-group-sm">
+                      <button
+                        type="button"
+                        class="btn"
+                        [class.btn-outline-success]="user.banned"
+                        [class.btn-outline-warning]="!user.banned"
+                        (click)="toggleBan(user)"
+                      >
+                        {{ user.banned ? 'Unban' : 'Ban' }}
+                      </button>
+                      <button type="button" class="btn btn-outline-secondary" (click)="toggleRole(user)">
+                        {{ user.role === 'ADMIN' ? 'Demote' : 'Make Admin' }}
+                      </button>
+                      <button type="button" class="btn btn-outline-danger" (click)="deleteUser(user)">
+                        Delete
+                      </button>
+                    </div>
+                  } @else {
+                    <span class="small text-muted-custom">(You)</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- Posts Tab -->
+  @if (activeTab === 'posts') {
+    <div class="blog-card p-3 p-md-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h5 fw-bold mb-0">All Posts</h2>
+        <input
+          type="text"
+          class="form-control form-control-sm"
+          style="max-width: 260px;"
+          [(ngModel)]="postQuery"
+          placeholder="Filter by title or author..."
+        />
+      </div>
+
+      @if (filteredPosts.length === 0) {
+        <p class="text-muted-custom mb-0">No posts found.</p>
+      } @else {
+        <div class="d-flex flex-column gap-3">
+          @for (post of filteredPosts; track post.id) {
+            <div class="p-3 rounded border bg-body-tertiary d-flex flex-wrap justify-content-between align-items-start gap-3">
+              <div class="flex-grow-1" style="min-width: 240px;">
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                  <span class="fw-bold">{{ post.title }}</span>
+                  @if (post.hidden) {
+                    <span class="badge bg-warning text-dark">Hidden</span>
+                  }
+                </div>
+                <div class="small text-muted-custom mb-1">
+                  by
+                  <a [routerLink]="['/profile', post.authorId]" class="text-decoration-none">&#64;{{ post.authorUsername }}</a>
+                  · {{ post.createdAt | date: 'medium' }}
+                </div>
+                <p class="small mb-0 text-break">{{ post.content }}</p>
+              </div>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-warning" (click)="togglePostHidden(post)">
+                  {{ post.hidden ? 'Unhide' : 'Hide' }}
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="deletePost(post)">
+                  Delete
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
