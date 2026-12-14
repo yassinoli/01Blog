@@ -10,12 +10,13 @@
           id="firstName"
           type="text"
           name="firstName"
-          [(ngModel)]="firstName"
+          [ngModel]="firstName()"
+          (ngModelChange)="firstName.set($event)"
           #firstNameCtrl="ngModel"
           placeholder="Enter your first name"
           required
         />
-        @if ((firstNameCtrl.touched || submitted) && firstNameCtrl.hasError('required')) {
+        @if ((firstNameCtrl.touched || submitted()) && firstNameCtrl.hasError('required')) {
           <small class="error-msg">First name is required.</small>
         }
       </div>
@@ -26,12 +27,13 @@
           id="lastName"
           type="text"
           name="lastName"
-          [(ngModel)]="lastName"
+          [ngModel]="lastName()"
+          (ngModelChange)="lastName.set($event)"
           #lastNameCtrl="ngModel"
           placeholder="Enter your last name"
           required
         />
-        @if ((lastNameCtrl.touched || submitted) && lastNameCtrl.hasError('required')) {
+        @if ((lastNameCtrl.touched || submitted()) && lastNameCtrl.hasError('required')) {
           <small class="error-msg">Last name is required.</small>
         }
       </div>
@@ -42,15 +44,16 @@
           id="email"
           type="email"
           name="email"
-          [(ngModel)]="email"
+          [ngModel]="email()"
+          (ngModelChange)="email.set($event)"
           #emailCtrl="ngModel"
           placeholder="Enter your email"
           required
           email
         />
-        @if ((emailCtrl.touched || submitted) && emailCtrl.hasError('required')) {
+        @if ((emailCtrl.touched || submitted()) && emailCtrl.hasError('required')) {
           <small class="error-msg">Email is required.</small>
-        } @else if ((emailCtrl.touched || submitted) && emailCtrl.hasError('email')) {
+        } @else if ((emailCtrl.touched || submitted()) && emailCtrl.hasError('email')) {
           <small class="error-msg">Please enter a valid email address.</small>
         }
       </div>
@@ -61,15 +64,16 @@
           id="username"
           type="text"
           name="username"
-          [(ngModel)]="username"
+          [ngModel]="username()"
+          (ngModelChange)="username.set($event)"
           #usernameCtrl="ngModel"
           placeholder="Enter your username"
           required
           minlength="3"
         />
-        @if ((usernameCtrl.touched || submitted) && usernameCtrl.hasError('required')) {
+        @if ((usernameCtrl.touched || submitted()) && usernameCtrl.hasError('required')) {
           <small class="error-msg">Username is required.</small>
-        } @else if ((usernameCtrl.touched || submitted) && usernameCtrl.hasError('minlength')) {
+        } @else if ((usernameCtrl.touched || submitted()) && usernameCtrl.hasError('minlength')) {
           <small class="error-msg">Username must be at least 3 characters.</small>
         }
       </div>
@@ -80,15 +84,16 @@
           id="password"
           type="password"
           name="password"
-          [(ngModel)]="password"
+          [ngModel]="password()"
+          (ngModelChange)="password.set($event)"
           #passwordCtrl="ngModel"
           placeholder="Create a password"
           required
           minlength="8"
         />
-        @if ((passwordCtrl.touched || submitted) && passwordCtrl.hasError('required')) {
+        @if ((passwordCtrl.touched || submitted()) && passwordCtrl.hasError('required')) {
           <small class="error-msg">Password is required.</small>
-        } @else if ((passwordCtrl.touched || submitted) && passwordCtrl.hasError('minlength')) {
+        } @else if ((passwordCtrl.touched || submitted()) && passwordCtrl.hasError('minlength')) {
           <small class="error-msg">Password must be at least 8 characters.</small>
         }
       </div>
@@ -101,31 +106,38 @@
           accept="image/*"
           (change)="onFileSelected($event)"
         />
-        @if (previewUrl) {
-          <img [src]="previewUrl" alt="Profile preview" style="width: 100px; height: 100px; object-fit: cover; border-radius: 50%; margin-top: 10px;" />
+        @if (previewUrl()) {
+          <img
+            [src]="previewUrl()"
+            alt="Profile preview"
+            style="width: 100px; height: 100px; object-fit: cover; border-radius: 50%; margin-top: 10px;"
+          />
         }
       </div>
 
       <div class="form-group">
-        <label for="bio">Bio <span>(facultatif)</span></label>
+        <label for="bio">Bio <span>(optional)</span></label>
         <input
           id="bio"
           type="text"
           name="bio"
-          [(ngModel)]="bio"
+          [ngModel]="bio()"
+          (ngModelChange)="bio.set($event)"
           placeholder="Enter your bio"
         />
       </div>
 
-      @if (submitted && registerForm.invalid) {
+      @if (submitted() && registerForm.invalid) {
         <p class="error-banner">Please fill in all required fields before submitting.</p>
       }
 
-      @if (errorMessage) {
-        <p class="error-banner">{{ errorMessage }}</p>
+      @if (errorMessage()) {
+        <p class="error-banner">{{ errorMessage() }}</p>
       }
 
-      <button type="submit">Register</button>
+      <button type="submit" [disabled]="submitting()">
+        {{ submitting() ? 'Creating account...' : 'Register' }}
+      </button>
     </form>
 
     <p class="switch">

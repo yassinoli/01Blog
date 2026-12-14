@@ -1,99 +1,84 @@
-# 01blog
+# 01Blog — Student Social Blogging Platform
 
+01Blog is a full-stack social blogging platform where students document their learning journey, share posts with images or videos, subscribe to other students' blocks, engage in discussions, receive real-time notifications, and report inappropriate content for admin moderation.
 
-```
-fullstack-project/
-  backend/    Spring Boot 4.1.2, Java 17, PostgreSQL (Neon)
-  frontend/   Angular 22, standalone components
-```
+## Technologies Used
 
-## How to run
+- **Backend**
+  - Java 17
+  - Spring Boot 4.1.2 (`spring-boot-starter-webmvc`, `spring-boot-starter-data-jpa`, `spring-boot-starter-security`, `spring-boot-starter-validation`)
+  - JWT Authentication (`io.jsonwebtoken:jjwt-*` 0.12.6) + BCrypt password hashing
+  - Jakarta WebSocket (`tomcat-embed-websocket`) for real-time notifications and comments
+  - PostgreSQL (configured in `backend/src/main/resources/application.properties`)
+  - Local file storage (`backend/uploads/`) serving images and videos at `/uploads/**`
+- **Frontend**
+  - Angular 22 (standalone components, reactive signals, route guards, HTTP interceptor)
+  - Bootstrap 5 (responsive UI + `[data-bs-theme]` light/dark mode support)
+  - Native WebSocket client (`WebSocketService`)
 
-### Backend — http://localhost:8080
+## Features Implemented
+
+- **Authentication & Role-Based Access Control**
+  - User registration with optional avatar upload, login via email or username, BCrypt password hashing, JWT tokens with token revocation on logout.
+  - Roles: `USER` and `ADMIN`. Banned users are blocked at login and on authenticated requests.
+  - Protected routes in both Spring Security (`/api/admin/**` restricted to `ROLE_ADMIN`) and Angular (`authGuard`, `guestGuard`, `adminGuard`).
+- **User Block Pages & Subscriptions**
+  - Personal block page (`/profile`) with profile editing and full post CRUD (create, edit, delete with image/video upload & previews).
+  - Public block pages (`/profile/:id`) with `Posts`, `Media`, and `Likes` tabs, subscribe/unsubscribe button, and user discovery sidebar on `/home`.
+- **Posts, Likes & Real-Time Comments**
+  - Create/edit/delete posts with title, text, and image or video (`image/*`, `video/*` up to 50 MB) with instant upload previews.
+  - Home feed with `Subscribed Feed` and `Explore All` tabs plus infinite scroll pagination.
+  - Like/unlike posts and comment with live WebSocket updates.
+- **Notifications**
+  - Subscribers automatically receive notifications when followed users publish new posts (pushed in real time over WebSocket).
+  - Notification bell dropdown in the navbar with unread badge, mark as read/unread per item, and mark all as read.
+- **Reporting & Admin Moderation Dashboard**
+  - Two-step confirmation modal to report a user or post with a text reason (reports are stored and visible only to admins).
+  - Admin Dashboard (`/admin`) to inspect stats, manage reports (`Dismiss`, `Resolve`, `Ban User`, `Hide Post`, `Delete Post`, `Delete User`), ban/unban or promote/demote users, and hide/delete posts.
+- **Bonus Features**
+  - Real-time notifications and comments via WebSockets (`/ws`)
+  - Infinite scroll on feeds
+  - Light/Dark mode toggle
+
+## How to Run
+
+### Prerequisites
+- Java 17+
+- Node.js & npm
+- PostgreSQL database configured in `backend/src/main/resources/application.properties`
+
+### 1. Start the Backend (`http://localhost:8080`)
 ```bash
 cd backend
 ./mvnw spring-boot:run
 ```
-Needs Java 17 and the PostgreSQL database in `backend/src/main/resources/application.properties`.
-On first run Hibernate (`ddl-auto=update`) adds the `profileImageUrl` column.
+On startup, Hibernate (`ddl-auto=update`) updates the database schema and `DataInitializer` seeds a default admin account if none exists:
+- **Username:** `admin` (or email `admin@01blog.com`)
+- **Password:** `Admin@1234`
 
-### Frontend — http://localhost:4200
+### 2. Start the Frontend (`http://localhost:4200`)
 ```bash
 cd frontend
 npm install
 npm start
-# or: ng serve
-```
-`provideHttpClient()` is already in `frontend/src/app/app.config.ts`.
-Backend CORS already allows all origins, so no extra CORS setup is needed.
-
-## Register — all fields checked
-
-POST `http://localhost:8080/api/auth/register` — multipart/form-data
-
-| Field | Where |
-|---|---|
-| firstName | `RegisterRequest.firstName` / register form |
-| lastName | `RegisterRequest.lastName` / register form |
-| username | `RegisterRequest.username` / register form, unique — checked in `AuthService` |
-| email | `RegisterRequest.email` / register form, unique — checked in `AuthService` |
-| password | `RegisterRequest.password`, min 8 chars, BCrypt-hashed |
-| bio | `RegisterRequest.bio`, optional, max 500 chars |
-| image | optional file part `image`, max 5 MB, images only. Saved to `backend/uploads/`, URL returned as `profileImageUrl` like `/uploads/<uuid>.png`, served at `http://localhost:8080/uploads/<file>` |
-
-Frontend sends it as FormData with a Blob — this is required:
-```ts
-formData.append('user', new Blob([JSON.stringify(data)], { type: 'application/json' }));
-if (file) formData.append('image', file);
-// Do NOT set Content-Type manually
-```
-A plain string for `user` gives the backend 500 `Content-Type 'application/octet-stream' is not supported`.
-The backend accepts the `user` part as a String and parses it with `ObjectMapper`, so Postman works with just Text + File too. No extra dependency — `ObjectMapper` comes with `spring-boot-starter-web`.
-
-Register page also shows a preview (`URL.createObjectURL`) and an error message on 409 (email/username already exists) or 400.
-
-## Login — email OR username
-
-POST `http://localhost:8080/api/auth/login` — JSON
-```json
-{ "identifier": "yassin@test.com", "password": "password123" }
-```
-or
-```json
-{ "identifier": "yassin", "password": "password123" }
 ```
 
-Backend: `LoginRequest` is now `{ identifier, password }` (was email-only).
-`AuthService.login` uses `findByEmail` if the identifier contains `@`, otherwise `findByUsername`.
-Frontend login form has one field "Email or username" and sends `{ identifier, password }`.
-
-On success the backend returns the user (no JWT yet — `JwtTokenFilter` is commented out).
-The frontend saves `auth_token` (user id) and `currentUser` in localStorage and goes to `/home` (guarded by `authGuard`). Login used to go to `/dashboard`, which did not exist — fixed to `/home`.
-
-## What was fixed while merging
-
-Backend:
-- `Users` + `profileResponse` + `UserService`: added `profileImageUrl`
-- New `FileStorageService` (image validation, UUID filename, `uploads/`) and `WebConfig` (`/uploads/**`)
-- `AuthController.register`: multipart, `user` as String + `ObjectMapper`, optional `image`
-- `AuthService.register`: checks email AND username uniqueness, saves image URL
-- `LoginRequest` / `AuthService.login` / `UserRepository`: login with email or username
-- `SecurityConfig`: `/uploads/**` permitted; `application.properties`: 5 MB multipart limits
-
-Frontend:
-- `app.config.ts`: added `provideHttpClient()` (was missing — HttpClient would fail)
-- `services/auth.service.ts`: was empty — now has `registerWithImage` (FormData + Blob) and `login`
-- `register.service.ts` + `register.pages.ts/html`: FormData + Blob, image file input + preview, error message, password minlength 8 to match backend
-- `login.service.ts` + `login.pages.ts/html`: `identifier` instead of email-only, error message, navigate to `/home`
-- `app.routes.ts`: added `/home` (guarded), login no longer goes to missing `/dashboard`
-
-## Quick test
-
-Register in the frontend at http://localhost:4200/register, then log in at http://localhost:4200/login with the same email or username.
-Or with curl:
+### Or run both with `make`
 ```bash
-curl -X POST http://localhost:8080/api/auth/register \
-  -F 'user={"username":"yassin","firstName":"Yassin","lastName":"Elhamdi","email":"yassin@test.com","password":"password123","bio":"hello"};type=application/json' \
-  -F 'image=@"/path/to/photo.png";type=image/png'
+make install
+make run
 ```
-Use a new email each test — an existing email/username returns 409.
+
+## Running Tests
+
+- **Backend unit tests:**
+  ```bash
+  cd backend
+  ./mvnw test -Dtest=ServiceUnitTests
+  ```
+- **Frontend unit tests & build:**
+  ```bash
+  cd frontend
+  npx ng test --watch=false
+  npx ng build
+  ```

@@ -26,6 +26,7 @@ export class NotificationService {
 
   notifications = signal<AppNotification[]>([]);
   unreadCount = signal<number>(0);
+  loading = signal<boolean>(false);
 
   constructor() {
     this.wsService.notifications$.subscribe((incoming) => {
@@ -40,12 +41,16 @@ export class NotificationService {
   }
 
   loadNotifications() {
+    this.loading.set(true);
     this.http.get<AppNotification[]>(this.apiUrl).subscribe({
       next: (list) => {
         this.notifications.set(list);
         this.unreadCount.set(list.filter((n) => !n.isRead).length);
+        this.loading.set(false);
       },
-      error: () => {},
+      error: () => {
+        this.loading.set(false);
+      },
     });
   }
 
@@ -73,6 +78,7 @@ export class NotificationService {
   clear() {
     this.notifications.set([]);
     this.unreadCount.set(0);
+    this.loading.set(false);
   }
 
   private updateNotificationInState(updated: AppNotification) {

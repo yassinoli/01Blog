@@ -31,11 +31,25 @@
 html,
 body {
   min-width: 320px;
+  width: 100%;
+  overflow-x: hidden;
   margin: 0;
   background-color: var(--bg-canvas);
   color: var(--text-ink);
   line-height: 1.5;
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+img,
+video {
+  max-width: 100%;
+}
+
+button,
+input,
+textarea,
+select {
+  max-width: 100%;
 }
 
 .blog-card {

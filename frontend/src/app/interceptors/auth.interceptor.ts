@@ -7,7 +7,7 @@ import { AuthService } from '../services/auth.service';
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const authService = inject(AuthService);
-  const token = localStorage.getItem('auth_token');
+  const token = authService.getToken();
 
   if (token) {
     req = req.clone({
@@ -18,7 +18,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
       const isAuthEndpoint = req.url.includes('/api/auth/login') || req.url.includes('/api/auth/register');
-      if (!isAuthEndpoint && (error.status === 401 || (error.status === 403 && error.error?.message?.toLowerCase().includes('banned')))) {
+      const isBanned = error.status === 403 && error.error?.message?.toLowerCase().includes('banned');
+      if (!isAuthEndpoint && (error.status === 401 || isBanned)) {
         authService.clearSession();
         router.navigate(['/login']);
       }

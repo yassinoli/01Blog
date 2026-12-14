@@ -6,7 +6,8 @@
         <h2 class="h6 fw-bold mb-3">Share a learning update</h2>
         <div class="mb-2">
           <input
-            [(ngModel)]="newPostTitle"
+            [ngModel]="newPostTitle()"
+            (ngModelChange)="newPostTitle.set($event)"
             type="text"
             class="form-control"
             placeholder="Post title (e.g., What I learned about Spring Security)"
@@ -14,47 +15,48 @@
         </div>
         <div class="mb-3">
           <textarea
-            [(ngModel)]="newPostContent"
+            [ngModel]="newPostContent()"
+            (ngModelChange)="newPostContent.set($event)"
             class="form-control"
             rows="3"
             placeholder="Document your progress, discoveries, or questions..."
           ></textarea>
         </div>
 
-        @if (mediaPreviewUrl) {
+        @if (mediaPreviewUrl()) {
           <div class="position-relative mb-3">
-            @if (mediaPreviewType === 'VIDEO') {
-              <video [src]="mediaPreviewUrl" controls class="w-100 rounded border bg-black" style="max-height: 320px;"></video>
+            @if (mediaPreviewType() === 'VIDEO') {
+              <video [src]="mediaPreviewUrl()" controls class="w-100 rounded border bg-black" style="max-height: 320px;"></video>
             } @else {
-              <img [src]="mediaPreviewUrl" alt="Media preview" class="img-fluid rounded border w-100 object-fit-cover" style="max-height: 320px;" />
+              <img [src]="mediaPreviewUrl()" alt="Media preview" class="img-fluid rounded border w-100 object-fit-cover" style="max-height: 320px;" />
             }
             <button
               type="button"
               class="btn btn-sm btn-dark position-absolute top-0 end-0 m-2"
-              (click)="clearMediaPreview()"
+              (click)="clearMediaPreview(mediaInput)"
             >
               ✕ Remove
             </button>
           </div>
         }
 
-        @if (postError) {
-          <div class="alert alert-danger py-2 small mb-2">{{ postError }}</div>
+        @if (postError()) {
+          <div class="alert alert-danger py-2 small mb-2">{{ postError() }}</div>
         }
 
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
           <label class="btn btn-sm btn-outline-secondary mb-0">
             📎 Add Image / Video
-            <input type="file" hidden accept="image/*,video/*" (change)="onMediaSelected($event)" />
+            <input #mediaInput type="file" hidden accept="image/*,video/*" (change)="onMediaSelected($event)" />
           </label>
 
           <button
             type="button"
             class="btn btn-accent px-4"
-            (click)="createPost()"
-            [disabled]="creatingPost || !newPostTitle.trim() || !newPostContent.trim()"
+            (click)="createPost(mediaInput)"
+            [disabled]="creatingPost() || !newPostTitle().trim() || !newPostContent().trim()"
           >
-            {{ creatingPost ? 'Publishing...' : 'Publish Post' }}
+            {{ creatingPost() ? 'Publishing...' : 'Publish Post' }}
           </button>
         </div>
       </section>
@@ -65,8 +67,8 @@
           <button
             type="button"
             class="btn btn-sm"
-            [class.btn-accent]="feedMode === 'feed'"
-            [class.btn-outline-secondary]="feedMode !== 'feed'"
+            [class.btn-accent]="feedMode() === 'feed'"
+            [class.btn-outline-secondary]="feedMode() !== 'feed'"
             (click)="switchFeed('feed')"
           >
             Subscribed Feed
@@ -74,8 +76,8 @@
           <button
             type="button"
             class="btn btn-sm"
-            [class.btn-accent]="feedMode === 'explore'"
-            [class.btn-outline-secondary]="feedMode !== 'explore'"
+            [class.btn-accent]="feedMode() === 'explore'"
+            [class.btn-outline-secondary]="feedMode() !== 'explore'"
             (click)="switchFeed('explore')"
           >
             Explore All
@@ -84,35 +86,41 @@
       </div>
 
       <!-- Posts Stream -->
-      @if (loading) {
+      @if (loading()) {
         <div class="blog-card p-4 text-center text-muted-custom">Loading posts...</div>
-      } @else if (posts.length === 0) {
+      } @else if (feedError()) {
+        <div class="blog-card p-4 text-center">
+          <p class="text-danger mb-2">{{ feedError() }}</p>
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="loadPosts(true)">Retry</button>
+        </div>
+      } @else if (posts().length === 0) {
         <div class="blog-card p-4 text-center">
           <p class="text-muted-custom mb-2">
-            @if (feedMode === 'feed') {
+            @if (feedMode() === 'feed') {
               No posts in your subscribed feed yet. Follow other students or switch to Explore All!
             } @else {
               No posts published yet. Be the first to share!
             }
           </p>
-          @if (feedMode === 'feed') {
+          @if (feedMode() === 'feed') {
             <button type="button" class="btn btn-sm btn-outline-primary" (click)="switchFeed('explore')">
               Browse Explore All
             </button>
           }
         </div>
       } @else {
-        @for (post of posts; track post.id) {
+        @for (post of posts(); track post.id) {
           <app-post-card
             [post]="post"
             (deleted)="onPostDeleted($event)"
+            (updated)="onPostUpdated($event)"
             (reportRequested)="openReportForPost($event)"
           />
         }
 
-        @if (loadingMore) {
+        @if (loadingMore()) {
           <div class="text-center py-3 small text-muted-custom">Loading more posts...</div>
-        } @else if (hasMore) {
+        } @else if (hasMore()) {
           <div class="text-center py-2">
             <button type="button" class="btn btn-sm btn-outline-secondary" (click)="loadPosts(false)">
               Load more posts
@@ -132,17 +140,19 @@
           <input
             type="text"
             class="form-control"
-            [(ngModel)]="userSearchQuery"
+            [ngModel]="userSearchQuery()"
+            (ngModelChange)="onUserSearchChange($event)"
             placeholder="Search by name or username..."
-            (input)="loadUsers()"
           />
         </div>
 
-        @if (discoveredUsers.length === 0) {
+        @if (loadingUsers() && discoveredUsers().length === 0) {
+          <p class="small text-muted-custom mb-0">Searching students...</p>
+        } @else if (discoveredUsers().length === 0) {
           <p class="small text-muted-custom mb-0">No students found.</p>
         } @else {
           <div class="d-flex flex-column gap-2">
-            @for (user of discoveredUsers; track user.id) {
+            @for (user of discoveredUsers(); track user.id) {
               <a
                 [routerLink]="['/profile', user.id]"
                 class="d-flex align-items-center gap-2 p-2 rounded text-decoration-none text-reset user-row"
@@ -150,7 +160,7 @@
                 @if (getAvatarUrl(user.profileImageUrl)) {
                   <img [src]="getAvatarUrl(user.profileImageUrl)" [alt]="user.username" class="avatar-circle" />
                 } @else {
-                  <span class="avatar-circle">{{ user.firstName[0] }}{{ user.lastName[0] }}</span>
+                  <span class="avatar-circle">{{ getInitials(user) }}</span>
                 }
                 <div class="min-w-0 flex-grow-1">
                   <div class="fw-semibold small text-truncate">{{ user.firstName }} {{ user.lastName }}</div>
@@ -167,10 +177,10 @@
 </div>
 
 <app-report-modal
-  [open]="reportModalOpen"
-  [targetUserId]="reportTargetUserId"
-  [targetUsername]="reportTargetUsername"
-  [postId]="reportPostId"
-  [postTitle]="reportPostTitle"
-  (closed)="reportModalOpen = false"
+  [open]="reportModalOpen()"
+  [targetUserId]="reportTargetUserId()"
+  [targetUsername]="reportTargetUsername()"
+  [postId]="reportPostId()"
+  [postTitle]="reportPostTitle()"
+  (closed)="reportModalOpen.set(false)"
 />

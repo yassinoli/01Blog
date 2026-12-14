@@ -1,4 +1,5 @@
-import { Component, HostListener, OnInit, inject } from '@angular/core';
+import { Component, HostListener, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -14,12 +15,8 @@ import { WebSocketService } from './services/websocket.service';
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
-export class AppComponent implements OnInit {
+export class AppComponent {
   title = '01Blog';
-  isAuthenticated = false;
-  isAdmin = false;
-  notificationsOpen = false;
-  mobileMenuOpen = false;
 
   private router = inject(Router);
   private authService = inject(AuthService);
@@ -27,32 +24,69 @@ export class AppComponent implements OnInit {
   notificationService = inject(NotificationService);
   themeService = inject(ThemeService);
 
+  notificationsOpen = signal(false);
+  mobileMenuOpen = signal(false);
+  loggingOut = signal(false);
+
+  isAuthenticated = computed(() => this.authService.isAuthenticated());
+  isAdmin = computed(() => this.authService.isAdmin());
+  currentUser = this.authService.currentUser;
+
+  private wasAuthenticated = false;
+
   constructor() {
     this.router.events
-      .pipe(filter((event) => event instanceof NavigationEnd))
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
       .subscribe(() => {
-        this.notificationsOpen = false;
-        this.mobileMenuOpen = false;
-        this.syncAuthenticationState();
+        this.notificationsOpen.set(false);
+        this.mobileMenuOpen.set(false);
       });
-  }
 
-  ngOnInit() {
-    this.syncAuthenticationState();
+    effect(() => {
+      const authed = this.isAuthenticated();
+      if (authed && !this.wasAuthenticated) {
+        this.wasAuthenticated = true;
+        this.wsService.connect();
+        this.notificationService.loadNotifications();
+      } else if (!authed && this.wasAuthenticated) {
+        this.wasAuthenticated = false;
+        this.notificationsOpen.set(false);
+        this.mobileMenuOpen.set(false);
+        this.wsService.disconnect();
+        this.notificationService.clear();
+      }
+    });
   }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent) {
     const target = event.target as HTMLElement | null;
     if (target && !target.closest('.notification-wrapper')) {
-      this.notificationsOpen = false;
+      this.notificationsOpen.set(false);
     }
+    if (target && !target.closest('.app-header')) {
+      this.mobileMenuOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey() {
+    this.notificationsOpen.set(false);
+    this.mobileMenuOpen.set(false);
+  }
+
+  toggleMobileMenu() {
+    this.mobileMenuOpen.update((open) => !open);
   }
 
   toggleNotifications(event: MouseEvent) {
     event.stopPropagation();
-    this.notificationsOpen = !this.notificationsOpen;
-    if (this.notificationsOpen) {
+    const next = !this.notificationsOpen();
+    this.notificationsOpen.set(next);
+    if (next) {
       this.notificationService.loadNotifications();
     }
   }
@@ -70,7 +104,7 @@ export class AppComponent implements OnInit {
     if (!notification.isRead) {
       this.notificationService.markAsRead(notification.id).subscribe();
     }
-    this.notificationsOpen = false;
+    this.notificationsOpen.set(false);
     this.router.navigate(['/profile', notification.actorId]);
   }
 
@@ -79,6 +113,8 @@ export class AppComponent implements OnInit {
   }
 
   logout() {
+    if (this.loggingOut()) return;
+    this.loggingOut.set(true);
     this.authService.logout().subscribe({
       next: () => this.finishLogout(),
       error: () => this.finishLogout(),
@@ -86,29 +122,9 @@ export class AppComponent implements OnInit {
   }
 
   private finishLogout() {
+    this.loggingOut.set(false);
     this.authService.clearSession();
-    this.wsService.disconnect();
-    this.notificationService.clear();
-    this.isAuthenticated = false;
-    this.isAdmin = false;
-    this.notificationsOpen = false;
     this.router.navigate(['/login']);
-  }
-
-  private syncAuthenticationState() {
-    const wasAuthenticated = this.isAuthenticated;
-    this.isAuthenticated = this.authService.isAuthenticated();
-    this.isAdmin = this.authService.isAdmin();
-
-    if (this.isAuthenticated && !wasAuthenticated) {
-      this.wsService.connect();
-      this.notificationService.loadNotifications();
-    } else if (this.isAuthenticated) {
-      this.wsService.connect();
-    } else if (!this.isAuthenticated && wasAuthenticated) {
-      this.wsService.disconnect();
-      this.notificationService.clear();
-    }
   }
 }
 

@@ -1,7 +1,9 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { catchError, forkJoin, of } from 'rxjs';
 import { AdminReport, AdminService, AdminStats } from '../../services/admin.service';
 import { AuthService } from '../../services/auth.service';
 import { Post, Profile } from '../profile/profile.service';
@@ -16,20 +18,52 @@ import { Post, Profile } from '../profile/profile.service';
 export class AdminComponent implements OnInit {
   private adminService = inject(AdminService);
   private authService = inject(AuthService);
+  private destroyRef = inject(DestroyRef);
 
-  activeTab: 'reports' | 'users' | 'posts' = 'reports';
-  stats: AdminStats | null = null;
-  reports: AdminReport[] = [];
-  users: Profile[] = [];
-  posts: Post[] = [];
+  activeTab = signal<'reports' | 'users' | 'posts'>('reports');
+  stats = signal<AdminStats | null>(null);
+  reports = signal<AdminReport[]>([]);
+  users = signal<Profile[]>([]);
+  posts = signal<Post[]>([]);
 
-  reportFilter: 'ALL' | 'PENDING' | 'RESOLVED' | 'DISMISSED' = 'ALL';
-  userQuery = '';
-  postQuery = '';
+  reportFilter = signal<'ALL' | 'PENDING' | 'RESOLVED' | 'DISMISSED'>('ALL');
+  userQuery = signal('');
+  postQuery = signal('');
 
-  loading = true;
-  feedbackMessage = '';
-  errorMessage = '';
+  loading = signal(true);
+  feedbackMessage = signal('');
+  errorMessage = signal('');
+
+  filteredReports = computed(() => {
+    const filter = this.reportFilter();
+    const list = this.reports();
+    if (filter === 'ALL') return list;
+    return list.filter((r) => r.status === filter);
+  });
+
+  filteredUsers = computed(() => {
+    const q = this.userQuery().trim().toLowerCase();
+    const list = this.users();
+    if (!q) return list;
+    return list.filter(
+      (u) =>
+        u.username.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        `${u.firstName} ${u.lastName}`.toLowerCase().includes(q)
+    );
+  });
+
+  filteredPosts = computed(() => {
+    const q = this.postQuery().trim().toLowerCase();
+    const list = this.posts();
+    if (!q) return list;
+    return list.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.content.toLowerCase().includes(q) ||
+        p.authorUsername.toLowerCase().includes(q)
+    );
+  });
 
   ngOnInit() {
     this.loadAll();
@@ -39,54 +73,47 @@ export class AdminComponent implements OnInit {
     return this.authService.getCurrentUserId();
   }
 
-  get filteredReports(): AdminReport[] {
-    if (this.reportFilter === 'ALL') return this.reports;
-    return this.reports.filter((r) => r.status === this.reportFilter);
-  }
-
-  get filteredUsers(): Profile[] {
-    const q = this.userQuery.trim().toLowerCase();
-    if (!q) return this.users;
-    return this.users.filter(
-      (u) =>
-        u.username.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q) ||
-        `${u.firstName} ${u.lastName}`.toLowerCase().includes(q)
-    );
-  }
-
-  get filteredPosts(): Post[] {
-    const q = this.postQuery.trim().toLowerCase();
-    if (!q) return this.posts;
-    return this.posts.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.content.toLowerCase().includes(q) ||
-        p.authorUsername.toLowerCase().includes(q)
-    );
-  }
-
   loadAll() {
-    this.loading = true;
-    this.adminService.getStats().subscribe({
-      next: (stats) => (this.stats = stats),
-    });
-    this.adminService.getReports().subscribe({
-      next: (reports) => {
-        this.reports = reports;
-        this.loading = false;
-      },
-      error: () => {
-        this.errorMessage = 'Failed to load admin data.';
-        this.loading = false;
-      },
-    });
-    this.adminService.getUsers().subscribe({
-      next: (users) => (this.users = users),
-    });
-    this.adminService.getPosts().subscribe({
-      next: (posts) => (this.posts = posts),
-    });
+    this.loading.set(true);
+    let failed = false;
+
+    forkJoin({
+      stats: this.adminService.getStats().pipe(
+        catchError(() => {
+          failed = true;
+          return of(null);
+        })
+      ),
+      reports: this.adminService.getReports().pipe(
+        catchError(() => {
+          failed = true;
+          return of([] as AdminReport[]);
+        })
+      ),
+      users: this.adminService.getUsers().pipe(
+        catchError(() => {
+          failed = true;
+          return of([] as Profile[]);
+        })
+      ),
+      posts: this.adminService.getPosts().pipe(
+        catchError(() => {
+          failed = true;
+          return of([] as Post[]);
+        })
+      ),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ stats, reports, users, posts }) => {
+        if (stats) this.stats.set(stats);
+        this.reports.set(reports);
+        this.users.set(users);
+        this.posts.set(posts);
+        this.loading.set(false);
+        if (failed) {
+          this.errorMessage.set('Some admin data could not be loaded.');
+        }
+      });
   }
 
   handleReport(
@@ -103,11 +130,11 @@ export class AdminComponent implements OnInit {
     this.clearMessages();
     this.adminService.handleReport(report.id, action).subscribe({
       next: () => {
-        this.feedbackMessage = `Report action "${action}" applied.`;
+        this.feedbackMessage.set(`Report action "${action}" applied.`);
         this.loadAll();
       },
       error: (err) => {
-        this.errorMessage = err.error?.message || 'Action failed.';
+        this.errorMessage.set(err.error?.message || 'Action failed.');
       },
     });
   }
@@ -120,12 +147,14 @@ export class AdminComponent implements OnInit {
     this.clearMessages();
     this.adminService.setUserBan(user.id, nextBanned).subscribe({
       next: (updated) => {
-        user.banned = updated.banned;
-        this.feedbackMessage = `@${user.username} is now ${updated.banned ? 'banned' : 'active'}.`;
+        this.users.update((list) =>
+          list.map((u) => (u.id === user.id ? { ...u, banned: updated.banned } : u))
+        );
+        this.feedbackMessage.set(`@${user.username} is now ${updated.banned ? 'banned' : 'active'}.`);
         this.refreshStats();
       },
       error: (err) => {
-        this.errorMessage = err.error?.message || 'Failed to update ban status.';
+        this.errorMessage.set(err.error?.message || 'Failed to update ban status.');
       },
     });
   }
@@ -137,11 +166,13 @@ export class AdminComponent implements OnInit {
     this.clearMessages();
     this.adminService.setUserRole(user.id, nextRole).subscribe({
       next: (updated) => {
-        user.role = updated.role;
-        this.feedbackMessage = `@${user.username} role changed to ${updated.role}.`;
+        this.users.update((list) =>
+          list.map((u) => (u.id === user.id ? { ...u, role: updated.role } : u))
+        );
+        this.feedbackMessage.set(`@${user.username} role changed to ${updated.role}.`);
       },
       error: (err) => {
-        this.errorMessage = err.error?.message || 'Failed to change role.';
+        this.errorMessage.set(err.error?.message || 'Failed to change role.');
       },
     });
   }
@@ -154,11 +185,11 @@ export class AdminComponent implements OnInit {
     this.clearMessages();
     this.adminService.deleteUser(user.id).subscribe({
       next: () => {
-        this.feedbackMessage = `Deleted user @${user.username}.`;
+        this.feedbackMessage.set(`Deleted user @${user.username}.`);
         this.loadAll();
       },
       error: (err) => {
-        this.errorMessage = err.error?.message || 'Failed to delete user.';
+        this.errorMessage.set(err.error?.message || 'Failed to delete user.');
       },
     });
   }
@@ -168,12 +199,14 @@ export class AdminComponent implements OnInit {
     this.clearMessages();
     this.adminService.setPostHidden(post.id, nextHidden).subscribe({
       next: (updated) => {
-        post.hidden = updated.hidden;
-        this.feedbackMessage = `Post "${post.title}" is now ${updated.hidden ? 'hidden' : 'visible'}.`;
+        this.posts.update((list) =>
+          list.map((p) => (p.id === post.id ? { ...p, hidden: updated.hidden } : p))
+        );
+        this.feedbackMessage.set(`Post "${post.title}" is now ${updated.hidden ? 'hidden' : 'visible'}.`);
         this.refreshStats();
       },
       error: (err) => {
-        this.errorMessage = err.error?.message || 'Failed to update post visibility.';
+        this.errorMessage.set(err.error?.message || 'Failed to update post visibility.');
       },
     });
   }
@@ -184,25 +217,25 @@ export class AdminComponent implements OnInit {
     this.clearMessages();
     this.adminService.deletePost(post.id).subscribe({
       next: () => {
-        this.posts = this.posts.filter((p) => p.id !== post.id);
-        this.feedbackMessage = `Deleted post "${post.title}".`;
+        this.posts.update((list) => list.filter((p) => p.id !== post.id));
+        this.feedbackMessage.set(`Deleted post "${post.title}".`);
         this.refreshStats();
       },
       error: (err) => {
-        this.errorMessage = err.error?.message || 'Failed to delete post.';
+        this.errorMessage.set(err.error?.message || 'Failed to delete post.');
       },
     });
   }
 
   private refreshStats() {
     this.adminService.getStats().subscribe({
-      next: (stats) => (this.stats = stats),
+      next: (stats) => this.stats.set(stats),
     });
   }
 
   private clearMessages() {
-    this.feedbackMessage = '';
-    this.errorMessage = '';
+    this.feedbackMessage.set('');
+    this.errorMessage.set('');
   }
 }
 

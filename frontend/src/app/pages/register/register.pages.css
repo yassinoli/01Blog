@@ -68,8 +68,13 @@
   font-weight: 600;
 }
 
-.auth-card button:hover {
+.auth-card button:hover:not(:disabled) {
   background: var(--accent-hover);
+}
+
+.auth-card button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 
 .switch {

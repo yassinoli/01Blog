@@ -1,6 +1,6 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 
 export interface RegisterData {
   firstName: string;
@@ -30,6 +30,11 @@ export class AuthService {
   private http = inject(HttpClient);
   private apiUrl = 'http://localhost:8080/api/auth';
 
+  private tokenSignal = signal<string | null>(this.readValidTokenFromStorage());
+  private userSignal = signal<CurrentUser | null>(this.readUserFromStorage());
+
+  readonly currentUser = this.userSignal.asReadonly();
+
   registerWithImage(data: RegisterData, file?: File): Observable<any> {
     const formData = new FormData();
     formData.append('user', new Blob([JSON.stringify(data)], { type: 'application/json' }));
@@ -39,8 +44,10 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/register`, formData);
   }
 
-  login(identifier: string, password: string): Observable<any> {
-    return this.http.post(`${this.apiUrl}/login`, { identifier, password });
+  login(identifier: string, password: string): Observable<CurrentUser> {
+    return this.http.post<CurrentUser>(`${this.apiUrl}/login`, { identifier, password }).pipe(
+      tap((response) => this.setSession(response))
+    );
   }
 
   logout(): Observable<void> {
@@ -53,16 +60,69 @@ export class AuthService {
     return `http://localhost:8080${profileImageUrl}`;
   }
 
+  setSession(user: CurrentUser) {
+    if (user.token) {
+      localStorage.setItem('auth_token', user.token);
+      this.tokenSignal.set(user.token);
+    }
+    localStorage.setItem('currentUser', JSON.stringify(user));
+    this.userSignal.set(user);
+  }
+
   getToken(): string | null {
-    return localStorage.getItem('auth_token');
+    const token = this.tokenSignal();
+    if (!token) return null;
+    if (this.isTokenExpired(token)) {
+      this.clearSession();
+      return null;
+    }
+    return token;
   }
 
   isAuthenticated(): boolean {
-    const token = this.getToken();
-    return token !== null && token !== '';
+    return this.getToken() !== null;
   }
 
   getCurrentUser(): CurrentUser | null {
+    return this.userSignal();
+  }
+
+  getCurrentUserId(): string | null {
+    return this.userSignal()?.id ?? null;
+  }
+
+  isAdmin(): boolean {
+    return (this.userSignal()?.role ?? 'USER').toUpperCase() === 'ADMIN';
+  }
+
+  updateStoredUser(partial: Partial<CurrentUser>) {
+    const current = this.userSignal();
+    if (!current) return;
+    const next = { ...current, ...partial };
+    localStorage.setItem('currentUser', JSON.stringify(next));
+    this.userSignal.set(next);
+  }
+
+  clearSession() {
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('currentUser');
+    this.tokenSignal.set(null);
+    this.userSignal.set(null);
+  }
+
+  private readValidTokenFromStorage(): string | null {
+    const token = localStorage.getItem('auth_token');
+    if (!token) return null;
+    if (this.isTokenExpired(token)) {
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('currentUser');
+      return null;
+    }
+    return token;
+  }
+
+  private readUserFromStorage(): CurrentUser | null {
+    if (!localStorage.getItem('auth_token')) return null;
     const saved = localStorage.getItem('currentUser');
     if (!saved) return null;
     try {
@@ -72,22 +132,15 @@ export class AuthService {
     }
   }
 
-  getCurrentUserId(): string | null {
-    return this.getCurrentUser()?.id ?? null;
-  }
-
-  isAdmin(): boolean {
-    return (this.getCurrentUser()?.role ?? 'USER').toUpperCase() === 'ADMIN';
-  }
-
-  updateStoredUser(partial: Partial<CurrentUser>) {
-    const current = this.getCurrentUser();
-    if (!current) return;
-    localStorage.setItem('currentUser', JSON.stringify({ ...current, ...partial }));
-  }
-
-  clearSession() {
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('currentUser');
+  private isTokenExpired(token: string): boolean {
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+    try {
+      const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const payload = JSON.parse(atob(base64)) as { exp?: number };
+      return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
+    } catch {
+      return false;
+    }
   }
 }
