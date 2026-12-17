@@ -16,16 +16,17 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class JwtUtil {
 
-  private static final String DEFAULT_SECRET = "change-this-secret-key-for-01blog-testing-only-123456";
   private static final long EXPIRATION_MS = 24 * 60 * 60 * 1000;
   private final ConcurrentHashMap<String, Instant> revokedTokens = new ConcurrentHashMap<>();
 
-  @Value("${jwt.secret:" + DEFAULT_SECRET + "}")
+  @Value("${jwt.secret:}")
   private String secret;
 
   private SecretKey getKey() {
-    String keyStr = (secret != null && secret.length() >= 32) ? secret : DEFAULT_SECRET;
-    return Keys.hmacShaKeyFor(keyStr.getBytes(StandardCharsets.UTF_8));
+    if (secret == null || secret.length() < 32) {
+      throw new IllegalStateException("JWT_SECRET must contain at least 32 characters");
+    }
+    return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
   }
 
   public String generateToken(UUID userId, String username, String role) {

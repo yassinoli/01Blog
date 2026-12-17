@@ -1,6 +1,8 @@
 package test.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
 import test.entity.Follow;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,4 +25,5 @@ public interface FollowRepository extends JpaRepository<Follow, UUID> {
     List<Follow> findByFollowerId(UUID followerId);
 
     List<Follow> findByFollowingId(UUID followingId);
+
 }
