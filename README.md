@@ -52,9 +52,7 @@
 cd backend
 ./mvnw spring-boot:run
 ```
-On startup, Hibernate (`ddl-auto=update`) updates the database schema and `DataInitializer` seeds a default admin account if none exists:
-- **Username:** `admin` (or email `admin@01blog.com`)
-- **Password:** `Admin@1234`
+Admin access is configured through environment variables — see the backend configuration. No default credentials are published.
 
 ### 2. Start the Frontend (`http://localhost:4200`)
 ```bash
