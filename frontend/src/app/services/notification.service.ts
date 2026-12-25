@@ -1,7 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { tap } from 'rxjs';
-import { WebSocketService } from './websocket.service';
+import { Subscription, interval, tap } from 'rxjs';
 
 export interface AppNotification {
   id: string;
@@ -21,23 +20,22 @@ export interface AppNotification {
 })
 export class NotificationService {
   private http = inject(HttpClient);
-  private wsService = inject(WebSocketService);
   private apiUrl = 'http://localhost:8080/api/notifications';
 
   notifications = signal<AppNotification[]>([]);
   unreadCount = signal<number>(0);
   loading = signal<boolean>(false);
+  private polling?: Subscription;
 
-  constructor() {
-    this.wsService.notifications$.subscribe((incoming) => {
-      const exists = this.notifications().some((n) => n.id === incoming.id);
-      if (!exists) {
-        this.notifications.update((list) => [incoming, ...list]);
-        if (!incoming.isRead) {
-          this.unreadCount.update((c) => c + 1);
-        }
-      }
-    });
+  startPolling() {
+    this.stopPolling();
+    this.loadNotifications();
+    this.polling = interval(30_000).subscribe(() => this.loadNotifications());
+  }
+
+  stopPolling() {
+    this.polling?.unsubscribe();
+    this.polling = undefined;
   }
 
   loadNotifications() {

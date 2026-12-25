@@ -2,33 +2,21 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { Subject } from 'rxjs';
 import { AppComponent } from './app';
 import { AuthService } from './services/auth.service';
-import { WebSocketService, WsCommentEvent, WsNotificationEvent } from './services/websocket.service';
-
-class MockWebSocketService {
-  notifications$ = new Subject<WsNotificationEvent>();
-  comments$ = new Subject<WsCommentEvent>();
-  connect = vi.fn();
-  disconnect = vi.fn();
-}
 
 describe('AppComponent', () => {
   let httpMock: HttpTestingController;
   let authService: AuthService;
-  let wsService: MockWebSocketService;
 
   beforeEach(async () => {
     localStorage.clear();
-    wsService = new MockWebSocketService();
     await TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: WebSocketService, useValue: wsService },
       ],
     }).compileComponents();
 
@@ -78,7 +66,6 @@ describe('AppComponent', () => {
     await fixture.whenStable();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(wsService.connect).toHaveBeenCalled();
     expect(compiled.textContent).toContain('Feed');
     expect(compiled.textContent).toContain('My Block');
     expect(compiled.textContent).toContain('Admin Dashboard');
@@ -87,7 +74,6 @@ describe('AppComponent', () => {
     authService.clearSession();
     await fixture.whenStable();
 
-    expect(wsService.disconnect).toHaveBeenCalled();
     expect(compiled.textContent).toContain('Login');
     expect(compiled.textContent).not.toContain('Admin Dashboard');
   });

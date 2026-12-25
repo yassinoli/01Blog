@@ -1,6 +1,6 @@
 # 01Blog — Student Social Blogging Platform
 
-01Blog is a full-stack social blogging platform where students document their learning journey, share posts with images or videos, subscribe to other students' blocks, engage in discussions, receive real-time notifications, and report inappropriate content for admin moderation.
+01Blog is a full-stack social blogging platform where students document their learning journey, share posts with images or videos, subscribe to other students' blocks, engage in discussions, receive notifications, and report inappropriate content for admin moderation.
 
 ## Technologies Used
 
@@ -8,13 +8,11 @@
   - Java 17
   - Spring Boot 4.1.2 (`spring-boot-starter-webmvc`, `spring-boot-starter-data-jpa`, `spring-boot-starter-security`, `spring-boot-starter-validation`)
   - JWT Authentication (`io.jsonwebtoken:jjwt-*` 0.12.6) + BCrypt password hashing
-  - Jakarta WebSocket (`tomcat-embed-websocket`) for real-time notifications and comments
   - PostgreSQL (configured in `backend/src/main/resources/application.properties`)
   - Local file storage (`backend/uploads/`) serving images and videos at `/uploads/**`
 - **Frontend**
   - Angular 22 (standalone components, reactive signals, route guards, HTTP interceptor)
   - Bootstrap 5 (responsive UI + `[data-bs-theme]` light/dark mode support)
-  - Native WebSocket client (`WebSocketService`)
 
 ## Features Implemented
 
@@ -25,18 +23,17 @@
 - **User Block Pages & Subscriptions**
   - Personal block page (`/profile`) with profile editing and full post CRUD (create, edit, delete with image/video upload & previews).
   - Public block pages (`/profile/:id`) with `Posts`, `Media`, and `Likes` tabs, subscribe/unsubscribe button, and user discovery sidebar on `/home`.
-- **Posts, Likes & Real-Time Comments**
+- **Posts, Likes & Comments**
   - Create/edit/delete posts with title, text, and image or video (`image/*`, `video/*` up to 50 MB) with instant upload previews.
   - Home feed with `Subscribed Feed` and `Explore All` tabs plus infinite scroll pagination.
-  - Like/unlike posts and comment with live WebSocket updates.
+  - Like/unlike posts and manage comments through REST APIs.
 - **Notifications**
-  - Subscribers automatically receive notifications when followed users publish new posts (pushed in real time over WebSocket).
+  - Subscribers receive notifications when followed users publish new posts. Notifications refresh through the REST API while signed in.
   - Notification bell dropdown in the navbar with unread badge, mark as read/unread per item, and mark all as read.
 - **Reporting & Admin Moderation Dashboard**
   - Two-step confirmation modal to report a user or post with a text reason (reports are stored and visible only to admins).
   - Admin Dashboard (`/admin`) to inspect stats, manage reports (`Dismiss`, `Resolve`, `Ban User`, `Hide Post`, `Delete Post`, `Delete User`), ban/unban or promote/demote users, and hide/delete posts.
 - **Bonus Features**
-  - Real-time notifications and comments via WebSockets (`/ws`)
   - Infinite scroll on feeds
   - Light/Dark mode toggle
 

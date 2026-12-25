@@ -13,9 +13,7 @@ import test.entity.Users;
 import test.repository.FollowRepository;
 import test.repository.NotificationRepository;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -24,7 +22,6 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final FollowRepository followRepository;
-    private final WebSocketService webSocketService;
 
     public void notifyFollowersOnNewPost(Users author, Post post) {
         List<Follow> followers = followRepository.findByFollowingId(author.getId());
@@ -35,11 +32,34 @@ public class NotificationService {
             if (recipient.isBanned() || recipient.getId().equals(author.getId())) {
                 continue;
             }
-            Notification notification = notificationRepository.save(
-                    new Notification(recipient, author, post, "NEW_POST", msg)
-            );
-            webSocketService.sendToUser(recipient.getId(), "NOTIFICATION", toWsMap(notification));
+            notificationRepository.save(new Notification(recipient, author, post, "NEW_POST", msg));
         }
+    }
+
+    public void notifyPostLiked(Users actor, Post post) {
+        Users recipient = post.getAuthor();
+        if (recipient.isBanned() || recipient.getId().equals(actor.getId())) {
+            return;
+        }
+        String message = "@" + actor.getUsername() + " liked your post: " + post.getTitle();
+        notificationRepository.save(new Notification(recipient, actor, post, "LIKE", message));
+    }
+
+    public void notifyPostCommented(Users actor, Post post) {
+        Users recipient = post.getAuthor();
+        if (recipient.isBanned() || recipient.getId().equals(actor.getId())) {
+            return;
+        }
+        String message = "@" + actor.getUsername() + " commented on your post: " + post.getTitle();
+        notificationRepository.save(new Notification(recipient, actor, post, "COMMENT", message));
+    }
+
+    public void notifyFollowed(Users actor, Users recipient) {
+        if (recipient.isBanned() || recipient.getId().equals(actor.getId())) {
+            return;
+        }
+        String message = "@" + actor.getUsername() + " subscribed to you";
+        notificationRepository.save(new Notification(recipient, actor, null, "FOLLOW", message));
     }
 
     @Transactional(readOnly = true)
@@ -85,18 +105,4 @@ public class NotificationService {
         );
     }
 
-    private Map<String, Object> toWsMap(Notification n) {
-        Map<String, Object> map = new HashMap<>();
-        map.put("id", n.getId().toString());
-        map.put("actorId", n.getActor().getId().toString());
-        map.put("actorUsername", n.getActor().getUsername());
-        map.put("actorProfileImageUrl", n.getActor().getProfileImageUrl());
-        map.put("postId", n.getPost() != null ? n.getPost().getId().toString() : null);
-        map.put("postTitle", n.getPost() != null ? n.getPost().getTitle() : null);
-        map.put("type", n.getType());
-        map.put("message", n.getMessage());
-        map.put("isRead", n.isRead());
-        map.put("createdAt", n.getCreatedAt().toString());
-        return map;
-    }
 }

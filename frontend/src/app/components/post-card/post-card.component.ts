@@ -3,7 +3,6 @@ import {
   EventEmitter,
   Input,
   OnDestroy,
-  OnInit,
   Output,
   computed,
   inject,
@@ -12,10 +11,8 @@ import {
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
 import { AppComment, Post, ProfileService } from '../../pages/profile/profile.service';
 import { AuthService } from '../../services/auth.service';
-import { WebSocketService } from '../../services/websocket.service';
 
 @Component({
   selector: 'app-post-card',
@@ -245,14 +242,12 @@ import { WebSocketService } from '../../services/websocket.service';
     }
   `,
 })
-export class PostCardComponent implements OnInit, OnDestroy {
+export class PostCardComponent implements OnDestroy {
   private profileService = inject(ProfileService);
   private authService = inject(AuthService);
-  private wsService = inject(WebSocketService);
 
   postState = signal<Post | null>(null);
   private currentPostId: string | null = null;
-  private seenWsCommentIds = new Set<string>();
 
   @Input({ required: true })
   set post(value: Post) {
@@ -265,7 +260,6 @@ export class PostCardComponent implements OnInit, OnDestroy {
       this.newCommentText.set('');
       this.confirmingDelete.set(false);
       this.actionError.set('');
-      this.seenWsCommentIds.clear();
       this.cancelEdit();
     }
     this.postState.set(value);
@@ -332,42 +326,7 @@ export class PostCardComponent implements OnInit, OnDestroy {
     return p.commentsCount ?? 0;
   });
 
-  private wsSub?: Subscription;
-
-  ngOnInit() {
-    this.wsSub = this.wsService.comments$.subscribe((evt) => {
-      const p = this.postState();
-      if (!p || evt.postId !== p.id) return;
-
-      if (this.commentsLoaded()) {
-        const exists = this.comments().some((c) => c.id === evt.id);
-        if (!exists) {
-          this.comments.update((list) => [
-            ...list,
-            {
-              id: evt.id,
-              content: evt.content,
-              createdAt: evt.createdAt,
-              authorId: evt.authorId,
-              authorUsername: evt.authorUsername,
-              authorProfileImageUrl: evt.authorProfileImageUrl,
-            },
-          ]);
-          this.postState.update((curr) =>
-            curr ? { ...curr, commentsCount: (curr.commentsCount ?? 0) + 1 } : curr
-          );
-        }
-      } else if (!this.seenWsCommentIds.has(evt.id)) {
-        this.seenWsCommentIds.add(evt.id);
-        this.postState.update((curr) =>
-          curr ? { ...curr, commentsCount: (curr.commentsCount ?? 0) + 1 } : curr
-        );
-      }
-    });
-  }
-
   ngOnDestroy() {
-    this.wsSub?.unsubscribe();
     const preview = this.editMediaPreview();
     if (preview) {
       URL.revokeObjectURL(preview);

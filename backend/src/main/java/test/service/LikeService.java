@@ -18,13 +18,17 @@ public class LikeService {
   private final LikeRepository likeRepository;
   private final PostRepository postRepository;
   private final UserRepository userRepository;
+  private final NotificationService notificationService;
 
-  public LikeService(LikeRepository likeRepository, PostRepository postRepository, UserRepository userRepository) {
+  public LikeService(LikeRepository likeRepository, PostRepository postRepository, UserRepository userRepository,
+      NotificationService notificationService) {
     this.likeRepository = likeRepository;
     this.postRepository = postRepository;
     this.userRepository = userRepository;
+    this.notificationService = notificationService;
   }
 
+  @Transactional
   public boolean likePost(UUID postId, UUID userId) {
     Post post = postRepository.findById(postId)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found"));
@@ -34,6 +38,7 @@ public class LikeService {
       return true; // already liked, nothing to do
     }
     likeRepository.save(new Like(user, post));
+    notificationService.notifyPostLiked(user, post);
     return true;
   }
 

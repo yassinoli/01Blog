@@ -18,7 +18,9 @@ public class FollowService {
 
   private final FollowRepository followRepository;
   private final UserRepository userRepository;
+  private final NotificationService notificationService;
 
+  @Transactional
   public boolean follow(UUID followerId, UUID followingId) {
     if (followerId.equals(followingId)) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot follow yourself");
@@ -32,6 +34,7 @@ public class FollowService {
       return true; // already following
     }
     followRepository.save(new Follow(follower, following));
+    notificationService.notifyFollowed(follower, following);
     return true;
   }
 

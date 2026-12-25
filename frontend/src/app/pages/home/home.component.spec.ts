@@ -2,17 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { Subject } from 'rxjs';
 import { HomeComponent } from './home.component';
 import { AuthService } from '../../services/auth.service';
-import { WebSocketService, WsCommentEvent, WsNotificationEvent } from '../../services/websocket.service';
-
-class MockWebSocketService {
-  notifications$ = new Subject<WsNotificationEvent>();
-  comments$ = new Subject<WsCommentEvent>();
-  connect = vi.fn();
-  disconnect = vi.fn();
-}
 
 describe('HomeComponent', () => {
   let httpMock: HttpTestingController;
@@ -26,7 +17,6 @@ describe('HomeComponent', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: WebSocketService, useValue: new MockWebSocketService() },
       ],
     }).compileComponents();
 

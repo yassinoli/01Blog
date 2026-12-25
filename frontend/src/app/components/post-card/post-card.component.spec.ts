@@ -2,22 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { Subject } from 'rxjs';
 import { PostCardComponent } from './post-card.component';
 import { Post } from '../../pages/profile/profile.service';
 import { AuthService } from '../../services/auth.service';
-import { WebSocketService, WsCommentEvent, WsNotificationEvent } from '../../services/websocket.service';
-
-class MockWebSocketService {
-  notifications$ = new Subject<WsNotificationEvent>();
-  comments$ = new Subject<WsCommentEvent>();
-  connect = vi.fn();
-  disconnect = vi.fn();
-}
 
 describe('PostCardComponent', () => {
   let httpMock: HttpTestingController;
-  let wsService: MockWebSocketService;
   let authService: AuthService;
 
   const samplePost: Post = {
@@ -36,14 +26,12 @@ describe('PostCardComponent', () => {
 
   beforeEach(async () => {
     localStorage.clear();
-    wsService = new MockWebSocketService();
     await TestBed.configureTestingModule({
       imports: [PostCardComponent],
       providers: [
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: WebSocketService, useValue: wsService },
       ],
     }).compileComponents();
 
@@ -85,27 +73,16 @@ describe('PostCardComponent', () => {
     expect(likeBtn.textContent).toContain('Liked (3)');
   });
 
-  it('should still load full comments when a WebSocket comment arrives before comments are opened', async () => {
+  it('should load comments from the REST API when comments are opened', async () => {
     const fixture = TestBed.createComponent(PostCardComponent);
     fixture.componentRef.setInput('post', { ...samplePost });
-    await fixture.whenStable();
-
-    // Real-time comment arrives before user clicks Comments
-    wsService.comments$.next({
-      postId: 'p1',
-      id: 'c2',
-      content: 'Live WS comment',
-      createdAt: '2026-12-14T10:05:00Z',
-      authorId: 'u2',
-      authorUsername: 'bob',
-    });
     await fixture.whenStable();
 
     const compiled = fixture.nativeElement as HTMLElement;
     const commentsBtn = Array.from(compiled.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Comments')
     )!;
-    expect(commentsBtn.textContent).toContain('Comments (2)');
+    expect(commentsBtn.textContent).toContain('Comments (1)');
 
     commentsBtn.click();
     const req = httpMock.expectOne('http://localhost:8080/api/comments/post/p1');

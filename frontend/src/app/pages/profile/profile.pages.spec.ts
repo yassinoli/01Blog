@@ -5,14 +5,6 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { BehaviorSubject, Subject } from 'rxjs';
 import { ProfileComponent } from './profile.pages';
 import { AuthService } from '../../services/auth.service';
-import { WebSocketService, WsCommentEvent, WsNotificationEvent } from '../../services/websocket.service';
-
-class MockWebSocketService {
-  notifications$ = new Subject<WsNotificationEvent>();
-  comments$ = new Subject<WsCommentEvent>();
-  connect = vi.fn();
-  disconnect = vi.fn();
-}
 
 describe('ProfileComponent', () => {
   let httpMock: HttpTestingController;
@@ -29,7 +21,6 @@ describe('ProfileComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { paramMap: paramMap$.asObservable() } },
-        { provide: WebSocketService, useValue: new MockWebSocketService() },
       ],
     }).compileComponents();
 

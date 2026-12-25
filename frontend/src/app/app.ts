@@ -6,7 +6,6 @@ import { filter } from 'rxjs';
 import { AuthService } from './services/auth.service';
 import { AppNotification, NotificationService } from './services/notification.service';
 import { ThemeService } from './services/theme.service';
-import { WebSocketService } from './services/websocket.service';
 
 @Component({
   selector: 'app-root',
@@ -20,7 +19,6 @@ export class AppComponent {
 
   private router = inject(Router);
   private authService = inject(AuthService);
-  private wsService = inject(WebSocketService);
   notificationService = inject(NotificationService);
   themeService = inject(ThemeService);
 
@@ -49,13 +47,12 @@ export class AppComponent {
       const authed = this.isAuthenticated();
       if (authed && !this.wasAuthenticated) {
         this.wasAuthenticated = true;
-        this.wsService.connect();
-        this.notificationService.loadNotifications();
+        this.notificationService.startPolling();
       } else if (!authed && this.wasAuthenticated) {
         this.wasAuthenticated = false;
         this.notificationsOpen.set(false);
         this.mobileMenuOpen.set(false);
-        this.wsService.disconnect();
+        this.notificationService.stopPolling();
         this.notificationService.clear();
       }
     });
